@@ -941,7 +941,7 @@ ApplicationWindow {
                                     anchors.rightMargin: 12
                                     spacing: 8
 
-                                    IgIcon { name: "search"; size: 15; tint: "#A8A8A8" }
+                                    IgIcon { name: "search"; size: 15; Layout.preferredWidth: 15; Layout.preferredHeight: 15; tint: "#A8A8A8" }
 
                                     TextInput {
                                         id: userSearchField

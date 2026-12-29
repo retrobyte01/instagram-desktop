@@ -388,6 +388,8 @@ Item {
 
                     IgIcon {
                         Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 22
+                        Layout.preferredHeight: 22
                         name: "chevron_up"
                         size: 22
                         tint: reelsList.currentIndex > 0 ? "#F5F5F5" : "#4A4A4A"
@@ -401,6 +403,8 @@ Item {
 
                     IgIcon {
                         Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 22
+                        Layout.preferredHeight: 22
                         name: "chevron_down"
                         size: 22
                         tint: (reelsList.currentIndex < root.count - 1 || backend.reelsHasMore) ? "#F5F5F5" : "#4A4A4A"
