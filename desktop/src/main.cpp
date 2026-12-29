@@ -11,6 +11,8 @@
 #include <QUrl>
 
 #include "backend.h"
+#include "circleimage.h"
+#include "scrollbooster.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -23,6 +25,7 @@ int main(int argc, char *argv[]) {
     app.setWindowIcon(QIcon::fromTheme("instagram-desktop", QIcon(":/instagram-desktop.svg")));
 
     QQuickStyle::setStyle("Material");
+    qmlRegisterType<CircleImage>("Instagram", 1, 0, "CircleImage");
 
     const bool startMock = app.arguments().contains(QStringLiteral("--mock"))
                            || qEnvironmentVariableIntValue("INSTAGRAM_DESKTOP_MOCK") == 1;
@@ -41,6 +44,10 @@ int main(int argc, char *argv[]) {
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+
+    ScrollBooster scrollBooster(ScrollBooster::defaultScale(), &app);
+    if (auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst()))
+        window->installEventFilter(&scrollBooster);
 
     if (const QString shot = qEnvironmentVariable("OMARCHY_LOOK_SCREENSHOT"); !shot.isEmpty()) {
         const QStringList size = qEnvironmentVariable("OMARCHY_LOOK_SIZE").split('x');

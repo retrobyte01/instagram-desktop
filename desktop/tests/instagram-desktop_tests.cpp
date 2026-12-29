@@ -14,6 +14,8 @@
 #include <QtTest>
 
 #include "backend.h"
+#include "circleimage.h"
+#include "scrollbooster.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -167,7 +169,10 @@ class InstagramTests : public QObject {
     Q_OBJECT
 
 private slots:
-    void initTestCase() { QQuickStyle::setStyle("Material"); }
+    void initTestCase() {
+        QQuickStyle::setStyle("Material");
+        qmlRegisterType<CircleImage>("Instagram", 1, 0, "CircleImage");
+    }
 
     void backendStartsAndSeedsDemoData() {
         Backend backend(false, false);
@@ -245,6 +250,16 @@ private slots:
         });
         QCOMPARE(backend.messages().size(), initialCount + 3);
         QCOMPARE(backend.messages().last().toMap().value(QStringLiteral("id")).toString(), QStringLiteral("dm_102"));
+    }
+
+    void scrollBoosterScalesWheelDeltas() {
+        ScrollBooster booster(3.0);
+        QCOMPARE(booster.scale(), 3.0);
+        QCOMPARE(booster.scalePoint(QPoint(0, -120)), QPoint(0, -360));
+        QCOMPARE(booster.scalePoint(QPoint(15, 42)), QPoint(45, 126));
+
+        ScrollBooster clamped(99.0);
+        QCOMPARE(clamped.scale(), 8.0);
     }
 
     void themeReadsThePalette() {

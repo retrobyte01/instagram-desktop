@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Effects
+import Instagram 1.0
 
-// Circular avatar with authentic Instagram story gradient ring and true circular image mask.
+// Circular avatar with authentic Instagram story gradient ring and anti-aliased CircleImage.
 Item {
     id: root
     property string imageUrl: ""
@@ -46,7 +46,7 @@ Item {
         border.color: "#363636"
     }
 
-    // Monogram circle fallback (visible when image is loading or unavailable)
+    // Monogram circle fallback (visible while loading or when URL is empty)
     Rectangle {
         id: circle
         anchors.centerIn: parent
@@ -56,6 +56,7 @@ Item {
         color: root.fallbackTint
         border.width: root.showRing ? 0 : 1
         border.color: "#262626"
+        visible: !photo.ready
 
         Label {
             anchors.centerIn: parent
@@ -64,59 +65,16 @@ Item {
             font.pixelSize: Math.max(11, Math.round(circle.width * 0.42))
             font.weight: Font.DemiBold
             color: "#F5F5F5"
-            visible: avatarImg.status !== Image.Ready
         }
     }
 
-    // Cropped photo rendered into an offscreen texture layer so MultiEffect masks it cleanly
-    // across OpenGL, Vulkan, software, and offscreen backends.
-    Item {
-        id: avatarSource
-        width: root.innerSize
-        height: root.innerSize
-        anchors.centerIn: parent
-        visible: false
-        layer.enabled: avatarImg.status === Image.Ready
-        layer.smooth: true
-        layer.samples: 4
-
-        Image {
-            id: avatarImg
-            anchors.fill: parent
-            source: root.imageUrl
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: true
-            smooth: true
-        }
-    }
-
-    // Circular mask texture
-    Item {
-        id: maskItem
-        width: root.innerSize
-        height: root.innerSize
-        anchors.centerIn: parent
-        visible: false
-        layer.enabled: avatarImg.status === Image.Ready
-        layer.smooth: true
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: "#FFFFFF"
-        }
-    }
-
-    // Crisp circular-masked avatar photo
-    MultiEffect {
+    // Crisp anti-aliased circular photo (works on all GPU, software, and offscreen backends)
+    CircleImage {
+        id: photo
         anchors.centerIn: parent
         width: root.innerSize
         height: root.innerSize
-        source: avatarSource
-        maskEnabled: true
-        maskSource: maskItem
-        maskThresholdMin: 0.5
-        maskSpreadAtMin: 1.0
-        visible: avatarImg.status === Image.Ready
+        source: root.imageUrl
+        visible: ready
     }
 }

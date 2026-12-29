@@ -1289,11 +1289,10 @@ ApplicationWindow {
                                             }
                                         }
 
-                                        // Compact action row (always inside delegate bounds)
-                                        RowLayout {
+                                        // Compact action row tucked right under bubble
+                                        Row {
                                             id: actionsRow
-                                            spacing: 10
-                                            Layout.maximumWidth: bubbleCol.maxW
+                                            spacing: 12
                                             Layout.alignment: msgDelegate.outgoing ? Qt.AlignRight : Qt.AlignLeft
 
                                             Label {
