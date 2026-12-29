@@ -13,7 +13,7 @@ Item {
     property int badgeCount: 0
     signal clicked()
 
-    readonly property color accentColor: theme.accent
+    readonly property color accentColor: "#D97757"
     readonly property color cream: "#F5EFE6"
     readonly property color darkInk: "#171311"
 

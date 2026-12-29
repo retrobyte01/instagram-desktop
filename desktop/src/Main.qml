@@ -15,7 +15,7 @@ ApplicationWindow {
     color: "#14110F"
 
     Material.theme: Material.Dark
-    Material.accent: theme.accent
+    Material.accent: "#D97757"
     Material.background: "#14110F"
     Material.foreground: "#F5EFE6"
 
@@ -129,41 +129,49 @@ ApplicationWindow {
             }
         }
 
-        // Soft warm ambient glows so blurred backdrop always feels rich, even offline.
-        Rectangle {
-            width: parent.width * 0.65
-            height: width
-            x: -width * 0.18
-            y: -height * 0.28
-            radius: width / 2
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0.85, 0.47, 0.34, 0.28) }
-                GradientStop { position: 1.0; color: "transparent" }
+        // Silky warm ambient glow layer (blurred so zero hard edges show).
+        Item {
+            id: ambientShapes
+            anchors.fill: parent
+            visible: false
+
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+                    GradientStop { position: 0.0; color: "#34241C" }
+                    GradientStop { position: 0.45; color: "#1F1915" }
+                    GradientStop { position: 1.0; color: "#13100E" }
+                }
+            }
+
+            Rectangle {
+                width: parent.width * 0.55
+                height: parent.height * 0.55
+                x: parent.width * 0.42
+                y: -parent.height * 0.12
+                radius: width / 2
+                color: Qt.rgba(0.85, 0.47, 0.34, 0.42)
+            }
+
+            Rectangle {
+                width: parent.width * 0.48
+                height: parent.height * 0.52
+                x: -parent.width * 0.12
+                y: parent.height * 0.48
+                radius: width / 2
+                color: Qt.rgba(0.56, 0.44, 0.28, 0.28)
             }
         }
 
-        Rectangle {
-            width: parent.width * 0.58
-            height: width
-            x: parent.width * 0.48
-            y: parent.height * 0.10
-            radius: width / 2
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0.45, 0.40, 0.28, 0.24) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
-        }
-
-        Rectangle {
-            width: parent.width * 0.70
-            height: width
-            x: parent.width * 0.12
-            y: parent.height * 0.52
-            radius: width / 2
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0.76, 0.46, 0.28, 0.18) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
+        MultiEffect {
+            anchors.fill: parent
+            anchors.margins: -40
+            source: ambientShapes
+            blurEnabled: true
+            blur: 1.0
+            blurMax: 64
+            autoPaddingEnabled: false
         }
 
         // Real blurred image backdrop echo when hero image is loaded.
@@ -429,18 +437,38 @@ ApplicationWindow {
                                     GradientStop { position: 1.0; color: "#1A1512" }
                                 }
 
-                                // Soft sunlit terracotta horizon glow
-                                Rectangle {
-                                    width: parent.width * 0.65
-                                    height: 360
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: -80
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    radius: 180
-                                    gradient: Gradient {
-                                        GradientStop { position: 0.0; color: Qt.rgba(0.88, 0.50, 0.34, 0.36) }
-                                        GradientStop { position: 1.0; color: "transparent" }
+                                // Soft sunlit terracotta horizon glow (blurred via MultiEffect)
+                                Item {
+                                    id: heroGlowSrc
+                                    anchors.fill: parent
+                                    visible: false
+                                    Rectangle {
+                                        width: parent.width * 0.52
+                                        height: 340
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: -60
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        radius: 170
+                                        color: Qt.rgba(0.85, 0.47, 0.34, 0.42)
                                     }
+                                    Rectangle {
+                                        width: parent.width * 0.38
+                                        height: 260
+                                        anchors.right: parent.right
+                                        anchors.rightMargin: parent.width * 0.18
+                                        anchors.top: parent.top
+                                        anchors.topMargin: -40
+                                        radius: 130
+                                        color: Qt.rgba(0.62, 0.52, 0.36, 0.28)
+                                    }
+                                }
+                                MultiEffect {
+                                    anchors.fill: parent
+                                    source: heroGlowSrc
+                                    blurEnabled: true
+                                    blur: 1.0
+                                    blurMax: 64
+                                    autoPaddingEnabled: false
                                 }
 
                                 Image {
@@ -648,7 +676,7 @@ ApplicationWindow {
                                     spacing: 10
                                     Rectangle {
                                         width: 3; height: 18; radius: 1.5
-                                        color: theme.accent
+                                        color: "#D97757"
                                     }
                                     Label {
                                         text: qsTr("Stories")
@@ -719,7 +747,7 @@ ApplicationWindow {
                                     spacing: 10
                                     Rectangle {
                                         width: 3; height: 18; radius: 1.5
-                                        color: theme.accent
+                                        color: "#D97757"
                                     }
                                     Label {
                                         text: qsTr("Feed")
@@ -814,7 +842,7 @@ ApplicationWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Rectangle { width: 3; height: 18; radius: 1.5; color: theme.accent }
+                            Rectangle { width: 3; height: 18; radius: 1.5; color: "#D97757" }
                             Label {
                                 text: qsTr("Stories")
                                 font.family: "Adwaita Sans"
@@ -878,7 +906,7 @@ ApplicationWindow {
                                             text: modelData.hasUnseen ? qsTr("New story") : qsTr("Viewed")
                                             font.family: "Adwaita Sans"
                                             font.pixelSize: 11
-                                            color: modelData.hasUnseen ? theme.accent : "#A59A90"
+                                            color: modelData.hasUnseen ? "#D97757" : "#A59A90"
                                         }
                                     }
 
@@ -927,7 +955,7 @@ ApplicationWindow {
                                 RowLayout {
                                     Layout.fillWidth: true
                                     spacing: 8
-                                    Rectangle { width: 3; height: 16; radius: 1.5; color: theme.accent }
+                                    Rectangle { width: 3; height: 16; radius: 1.5; color: "#D97757" }
                                     Label {
                                         text: qsTr("Messages")
                                         font.family: "Adwaita Sans"
@@ -1011,7 +1039,7 @@ ApplicationWindow {
                                                 Layout.preferredWidth: 8
                                                 Layout.preferredHeight: 8
                                                 radius: 4
-                                                color: theme.accent
+                                                color: "#D97757"
                                             }
                                         }
 
@@ -1164,9 +1192,10 @@ ApplicationWindow {
                                                     spacing: 6
 
                                                     Image {
-                                                        visible: (msgDelegate.modelData.itemType === "media") && (msgDelegate.modelData.imageUrl || "") !== ""
+                                                        id: dmMediaImg
+                                                        visible: (msgDelegate.modelData.itemType === "media") && status === Image.Ready
                                                         Layout.preferredWidth: 220
-                                                        Layout.preferredHeight: 170
+                                                        Layout.preferredHeight: 160
                                                         source: msgDelegate.modelData.imageUrl || ""
                                                         fillMode: Image.PreserveAspectCrop
                                                         asynchronous: true
@@ -1411,7 +1440,7 @@ ApplicationWindow {
                                             text: "✓"
                                             font.pixelSize: 16
                                             font.weight: Font.Bold
-                                            color: theme.accent
+                                            color: "#D97757"
                                         }
 
                                         Item { Layout.fillWidth: true }
@@ -1475,7 +1504,7 @@ ApplicationWindow {
 
                         RowLayout {
                             spacing: 10
-                            Rectangle { width: 3; height: 18; radius: 1.5; color: theme.accent }
+                            Rectangle { width: 3; height: 18; radius: 1.5; color: "#D97757" }
                             Label {
                                 text: qsTr("Posts")
                                 font.family: "Adwaita Sans"
@@ -1576,7 +1605,7 @@ ApplicationWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
-                            Rectangle { width: 3; height: 18; radius: 1.5; color: theme.accent }
+                            Rectangle { width: 3; height: 18; radius: 1.5; color: "#D97757" }
                             Label {
                                 text: qsTr("Saved posts")
                                 font.family: "Adwaita Sans"
@@ -1748,7 +1777,7 @@ ApplicationWindow {
                                 width: navItemRow.implicitWidth + 28
                                 radius: 17
                                 color: selected
-                                    ? theme.accent
+                                    ? "#D97757"
                                     : (navMouse.containsMouse ? Qt.rgba(0.96, 0.94, 0.90, 0.10) : "transparent")
 
                                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -1772,7 +1801,7 @@ ApplicationWindow {
                                         width: 16
                                         height: 16
                                         radius: 8
-                                        color: selected ? "#171311" : theme.accent
+                                        color: selected ? "#171311" : "#D97757"
                                         anchors.verticalCenter: parent.verticalCenter
                                         Label {
                                             anchors.centerIn: parent
@@ -1826,7 +1855,7 @@ ApplicationWindow {
                             spacing: 6
                             Rectangle {
                                 width: 7; height: 7; radius: 3.5
-                                color: backend.mockMode ? theme.accent : "#52B788"
+                                color: backend.mockMode ? "#D97757" : "#52B788"
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {
@@ -2024,7 +2053,7 @@ ApplicationWindow {
 
                     RowLayout {
                         spacing: 8
-                        Rectangle { width: 3; height: 18; radius: 1.5; color: theme.accent }
+                        Rectangle { width: 3; height: 18; radius: 1.5; color: "#D97757" }
                         Label {
                             text: qsTr("Keyboard shortcuts")
                             font.family: "Adwaita Sans"
@@ -2052,7 +2081,7 @@ ApplicationWindow {
                                 font.family: "Adwaita Sans"
                                 font.pixelSize: 12
                                 font.weight: Font.Bold
-                                color: theme.accent
+                                color: "#D97757"
                             }
                             Label {
                                 Layout.fillWidth: true

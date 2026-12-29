@@ -264,7 +264,7 @@ SurfaceCard {
                 anchors.centerIn: parent
                 text: "♥"
                 font.pixelSize: 82
-                color: theme.accent
+                color: "#D97757"
                 scale: root.heartPopScale
                 opacity: root.heartPopOpacity
             }

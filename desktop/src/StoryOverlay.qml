@@ -100,7 +100,7 @@ Rectangle {
                             Layout.preferredHeight: 3
                             radius: 1.5
                             color: index <= root.storyIndex
-                                ? theme.accent
+                                ? "#D97757"
                                 : Qt.rgba(0.96, 0.94, 0.90, 0.25)
                         }
                     }
