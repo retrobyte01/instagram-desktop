@@ -14,7 +14,7 @@ Image {
     smooth: true
     mipmap: true
 
-    readonly property string hex: String(tint).replace("#", "%23")
+    readonly property string hex: String(tint)
 
     function buildSvg(iconName, c) {
         const stroke = 'fill="none" stroke="' + c + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
@@ -68,7 +68,7 @@ Image {
             body = '<rect ' + stroke + ' x="3" y="3" width="18" height="18"/><line ' + stroke + ' x1="9" y1="3" x2="9" y2="21"/><line ' + stroke + ' x1="15" y1="3" x2="15" y2="21"/><line ' + stroke + ' x1="3" y1="9" x2="21" y2="9"/><line ' + stroke + ' x1="3" y1="15" x2="21" y2="15"/>'
             break
         case "verified":
-            body = '<circle ' + filled + ' cx="12" cy="12" r="10"/><polyline fill="none" stroke="%23000000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="7.5 12.2 10.6 15.3 16.5 9"/>'
+            body = '<circle ' + filled + ' cx="12" cy="12" r="10"/><polyline fill="none" stroke="#000000" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="7.5 12.2 10.6 15.3 16.5 9"/>'
             break
         case "user":
             body = '<circle ' + stroke + ' cx="12" cy="8" r="4.5"/><path ' + stroke + ' d="M4 20.5c0-4.1 3.6-6.5 8-6.5s8 2.4 8 6.5"/>'
@@ -116,10 +116,10 @@ Image {
             body = '<circle ' + stroke + ' cx="12" cy="12" r="8"/>'
             break
         }
-        return "data:image/svg+xml;utf8,"
-            + '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
             + body
             + "</svg>"
+        return "data:image/svg+xml;base64," + Qt.btoa(svg)
     }
 
     source: buildSvg(root.name, root.hex)

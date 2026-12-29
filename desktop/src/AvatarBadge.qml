@@ -22,22 +22,12 @@ Item {
         return palette[Math.abs(hash) % palette.length]
     }
 
-    // Authentic Instagram gradient ring (SVG for crisp diagonal sweep).
+    // Authentic Instagram gradient ring (static SVG resource for zero-warning crisp sweep).
     Image {
         visible: root.showRing && root.unseen
         anchors.fill: parent
         sourceSize: Qt.size(Math.round(root.size * 2), Math.round(root.size * 2))
-        source: "data:image/svg+xml;utf8,"
-            + '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
-            + '<defs><linearGradient id="r" x1="10%" y1="95%" x2="90%" y2="5%">'
-            + '<stop offset="0%" stop-color="%23FEDA75"/>'
-            + '<stop offset="25%" stop-color="%23FA7E1E"/>'
-            + '<stop offset="50%" stop-color="%23D62976"/>'
-            + '<stop offset="75%" stop-color="%23962FBF"/>'
-            + '<stop offset="100%" stop-color="%234F5BD5"/>'
-            + '</linearGradient></defs>'
-            + '<circle cx="50" cy="50" r="47" fill="none" stroke="url(%23r)" stroke-width="5.2"/>'
-            + '</svg>'
+        source: "qrc:/story-ring.svg"
         smooth: true
     }
 

@@ -9,6 +9,7 @@
         <file alias="ReelsView.qml">ReelsView.qml</file>
         <file alias="StoryOverlay.qml">StoryOverlay.qml</file>
         <file alias="instagram-desktop.svg">../share/instagram-desktop.svg</file>
+        <file alias="story-ring.svg">../share/story-ring.svg</file>
         <file alias="i18n/en.json">i18n/en.json</file>
         <file alias="i18n/da.json">i18n/da.json</file>
     </qresource>
