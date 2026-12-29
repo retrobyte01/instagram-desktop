@@ -17,6 +17,8 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
+    readonly property real innerSize: root.showRing ? Math.max(16, root.size - Math.max(8, root.ringWidth * 4)) : root.size
+
     readonly property color fallbackTint: {
         let hash = 0
         for (let i = 0; i < name.length; ++i)
@@ -48,8 +50,8 @@ Item {
     Rectangle {
         id: circle
         anchors.centerIn: parent
-        width: root.showRing ? Math.max(16, root.size - Math.max(8, root.ringWidth * 4)) : root.size
-        height: width
+        width: root.innerSize
+        height: root.innerSize
         radius: width / 2
         color: root.fallbackTint
         border.width: root.showRing ? 0 : 1
@@ -66,27 +68,38 @@ Item {
         }
     }
 
-    // Source image (hidden, fed into circular MultiEffect mask)
-    Image {
-        id: avatarImg
-        width: circle.width
-        height: circle.height
+    // Cropped photo rendered into an offscreen texture layer so MultiEffect masks it cleanly
+    // across OpenGL, Vulkan, software, and offscreen backends.
+    Item {
+        id: avatarSource
+        width: root.innerSize
+        height: root.innerSize
         anchors.centerIn: parent
-        source: root.imageUrl
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
-        cache: true
         visible: false
+        layer.enabled: avatarImg.status === Image.Ready
+        layer.smooth: true
+        layer.samples: 4
+
+        Image {
+            id: avatarImg
+            anchors.fill: parent
+            source: root.imageUrl
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: true
+            smooth: true
+        }
     }
 
-    // Circular mask item (must have layer.enabled: true for MultiEffect)
+    // Circular mask texture
     Item {
         id: maskItem
-        width: circle.width
-        height: circle.height
+        width: root.innerSize
+        height: root.innerSize
         anchors.centerIn: parent
-        layer.enabled: true
         visible: false
+        layer.enabled: avatarImg.status === Image.Ready
+        layer.smooth: true
         Rectangle {
             anchors.fill: parent
             radius: width / 2
@@ -97,13 +110,13 @@ Item {
     // Crisp circular-masked avatar photo
     MultiEffect {
         anchors.centerIn: parent
-        width: circle.width
-        height: circle.height
-        source: avatarImg
+        width: root.innerSize
+        height: root.innerSize
+        source: avatarSource
         maskEnabled: true
         maskSource: maskItem
         maskThresholdMin: 0.5
-        maskSpreadAtMin: 0.25
+        maskSpreadAtMin: 1.0
         visible: avatarImg.status === Image.Ready
     }
 }

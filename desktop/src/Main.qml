@@ -1175,20 +1175,20 @@ ApplicationWindow {
 
                                     ColumnLayout {
                                         id: bubbleCol
+                                        readonly property real maxW: Math.max(140, msgDelegate.maxBubbleW - (msgDelegate.outgoing ? 0 : 36))
                                         anchors.right: msgDelegate.outgoing ? parent.right : undefined
                                         anchors.rightMargin: msgDelegate.outgoing ? msgDelegate.sidePad : 0
                                         anchors.left: msgDelegate.outgoing ? undefined : parent.left
                                         anchors.leftMargin: msgDelegate.outgoing ? 0 : (msgDelegate.sidePad + 36)
-                                        width: Math.min(msgDelegate.maxBubbleW - (msgDelegate.outgoing ? 0 : 36), Math.max(bubblePill.implicitWidth, actionsRow.implicitWidth))
+                                        width: maxW
                                         spacing: 4
 
                                         // Reply quote bar
                                         Rectangle {
                                             visible: msgDelegate.modelData.repliedTo !== undefined && msgDelegate.modelData.repliedTo !== null
-                                            Layout.maximumWidth: msgDelegate.maxBubbleW
                                             Layout.alignment: msgDelegate.outgoing ? Qt.AlignRight : Qt.AlignLeft
-                                            implicitWidth: Math.min(msgDelegate.maxBubbleW, replyLabel.implicitWidth + 20)
-                                            implicitHeight: replyLabel.implicitHeight + 10
+                                            Layout.preferredWidth: Math.min(bubbleCol.maxW, replyLabel.implicitWidth + 20)
+                                            Layout.preferredHeight: replyLabel.implicitHeight + 10
                                             radius: 12
                                             color: "#1A1A1A"
                                             border.width: 1
@@ -1213,26 +1213,28 @@ ApplicationWindow {
                                         // Message Bubble (Instagram #3797F0 outgoing / #262626 incoming)
                                         Rectangle {
                                             id: bubblePill
+                                            readonly property real imgW: dmMediaImg.visible ? Math.min(240, bubbleCol.maxW - 28) : 0
+                                            readonly property real contentW: Math.max(imgW, Math.min(bubbleCol.maxW - 28, bubbleText.implicitWidth))
                                             Layout.alignment: msgDelegate.outgoing ? Qt.AlignRight : Qt.AlignLeft
-                                            Layout.maximumWidth: msgDelegate.maxBubbleW
-                                            implicitWidth: Math.min(msgDelegate.maxBubbleW, innerMsg.implicitWidth + 28)
-                                            implicitHeight: innerMsg.implicitHeight + 16
+                                            Layout.preferredWidth: Math.min(bubbleCol.maxW, contentW + 28)
+                                            Layout.preferredHeight: innerMsg.implicitHeight + 16
                                             radius: 20
                                             color: msgDelegate.outgoing ? "#3797F0" : "#262626"
 
                                             ColumnLayout {
                                                 id: innerMsg
-                                                anchors.fill: parent
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.top: parent.top
                                                 anchors.leftMargin: 14
                                                 anchors.rightMargin: 14
                                                 anchors.topMargin: 8
-                                                anchors.bottomMargin: 8
                                                 spacing: 6
 
                                                 Image {
                                                     id: dmMediaImg
                                                     visible: (msgDelegate.modelData.itemType === "media") && status === Image.Ready
-                                                    Layout.preferredWidth: Math.min(240, msgDelegate.maxBubbleW - 28)
+                                                    Layout.preferredWidth: Math.min(240, bubbleCol.maxW - 28)
                                                     Layout.preferredHeight: 170
                                                     source: msgDelegate.modelData.imageUrl || ""
                                                     fillMode: Image.PreserveAspectCrop
@@ -1241,7 +1243,7 @@ ApplicationWindow {
 
                                                 Label {
                                                     id: bubbleText
-                                                    Layout.maximumWidth: msgDelegate.maxBubbleW - 28
+                                                    Layout.fillWidth: true
                                                     text: {
                                                         const m = msgDelegate.modelData
                                                         if (m.itemType === "media_share" && m.sharedPost)
@@ -1260,10 +1262,10 @@ ApplicationWindow {
                                             }
                                         }
 
-                                        // Reactions pill (wraps cleanly inside maxBubbleW so it never clips!)
+                                        // Reactions pill (wraps cleanly inside maxW so it never clips!)
                                         Flow {
                                             visible: (msgDelegate.modelData.reactions || []).length > 0
-                                            Layout.maximumWidth: msgDelegate.maxBubbleW
+                                            Layout.maximumWidth: bubbleCol.maxW
                                             Layout.alignment: msgDelegate.outgoing ? Qt.AlignRight : Qt.AlignLeft
                                             spacing: 4
 
@@ -1291,7 +1293,7 @@ ApplicationWindow {
                                         RowLayout {
                                             id: actionsRow
                                             spacing: 10
-                                            Layout.maximumWidth: msgDelegate.maxBubbleW
+                                            Layout.maximumWidth: bubbleCol.maxW
                                             Layout.alignment: msgDelegate.outgoing ? Qt.AlignRight : Qt.AlignLeft
 
                                             Label {

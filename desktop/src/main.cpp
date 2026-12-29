@@ -17,7 +17,7 @@
 int main(int argc, char *argv[]) {
     QGuiApplication app(argc, argv);
     app.setApplicationName("instagram-desktop");
-    app.setApplicationVersion("0.3.1");
+    app.setApplicationVersion("0.3.2");
 
     app.setDesktopFileName("instagram-desktop");
     app.setWindowIcon(QIcon::fromTheme("instagram-desktop", QIcon(":/instagram-desktop.svg")));
