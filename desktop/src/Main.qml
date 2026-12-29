@@ -1523,6 +1523,7 @@ ApplicationWindow {
         height: 520
         title: qsTr("Comments")
         Material.roundedScale: theme.radius
+        Material.elevation: 0
         background: LiquidGlass { cornerRadius: 24; glassOpacity: 0.90 }
         onOpened: commentInput.forceActiveFocus()
 
@@ -1605,6 +1606,7 @@ ApplicationWindow {
         width: 560
         height: 600
         Material.roundedScale: theme.radius
+        Material.elevation: 0
         background: LiquidGlass { cornerRadius: 26; glassOpacity: 0.90 }
 
         ScrollView {

@@ -6,6 +6,7 @@ import QtQuick
 Item {
     id: root
     property real cornerRadius: 20
+    readonly property real radius: cornerRadius
     property real glassOpacity: theme.light ? 0.62 : 0.42
     property bool elevated: true
     property bool accented: false
