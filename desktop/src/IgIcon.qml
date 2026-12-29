@@ -119,7 +119,7 @@ Image {
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
             + body
             + "</svg>"
-        return "data:image/svg+xml;base64," + Qt.btoa(svg)
+        return "data:image/svg+xml;utf8," + encodeURIComponent(svg)
     }
 
     source: buildSvg(root.name, root.hex)
