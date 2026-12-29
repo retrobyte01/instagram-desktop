@@ -33,6 +33,9 @@ import type {
 	ListMediaItem,
 	ProfileInfo,
 	Post,
+	FeedPost,
+	CommentItem,
+	ProfileWithPosts,
 } from './types/instagram.js';
 import {
 	parseMessageItem,
@@ -174,6 +177,11 @@ export class InstagramClient extends EventEmitter {
 	// Inbox feed instance for pagination
 	private inboxFeed:
 		| ReturnType<IgApiClientExt['feed']['directInbox']>
+		| undefined = undefined;
+
+	// Timeline feed instance for pagination
+	private timelineFeed:
+		| ReturnType<IgApiClientExt['feed']['timeline']>
 		| undefined = undefined;
 
 	// Threads cache for search functionality
@@ -470,6 +478,229 @@ export class InstagramClient extends EventEmitter {
 				taken_at: item.taken_at,
 			})),
 		}));
+	}
+
+	public async getTimelineFeed(
+		loadMore = false,
+	): Promise<{posts: FeedPost[]; hasMore: boolean}> {
+		if (!loadMore || !this.timelineFeed) {
+			this.timelineFeed = this.ig.feed.timeline();
+		}
+
+		const items = await this.timelineFeed.items();
+		const posts: FeedPost[] = items.map(item => {
+			const raw = item as unknown as Record<string, unknown>;
+			return {
+				...item,
+				code: typeof raw['code'] === 'string' ? raw['code'] : undefined,
+				has_liked: Boolean(raw['has_liked']),
+				has_viewer_saved: Boolean(raw['has_viewer_saved']),
+				location:
+					(raw['location'] as {name?: string} | undefined)?.name ?? undefined,
+				carousel_media: item.carousel_media?.map(carouselItem => ({
+					...carouselItem,
+					user: item.user,
+					taken_at: item.taken_at,
+				})),
+			};
+		});
+		return {posts, hasMore: this.timelineFeed.isMoreAvailable()};
+	}
+
+	public async likePost(mediaId: string): Promise<void> {
+		const userId = this.ig.state.cookieUserId;
+		const me = this.username ?? userId;
+		await this.ig.media.like({
+			mediaId,
+			moduleInfo: {
+				module_name: 'profile',
+				user_id: userId,
+				username: me,
+			},
+			d: 0,
+		});
+	}
+
+	public async unlikePost(mediaId: string): Promise<void> {
+		const userId = this.ig.state.cookieUserId;
+		const me = this.username ?? userId;
+		await this.ig.media.unlike({
+			mediaId,
+			moduleInfo: {
+				module_name: 'profile',
+				user_id: userId,
+				username: me,
+			},
+			d: 0,
+		});
+	}
+
+	public async savePost(mediaId: string): Promise<void> {
+		await this.ig.media.save(mediaId);
+	}
+
+	public async unsavePost(mediaId: string): Promise<void> {
+		await this.ig.media.unsave(mediaId);
+	}
+
+	public async getPostComments(mediaId: string): Promise<CommentItem[]> {
+		const feed = this.ig.feed.mediaComments(mediaId);
+		const items = await feed.items();
+		return items.map(c => {
+			const raw = c as unknown as Record<string, unknown>;
+			return {
+				id: String(c.pk),
+				userId: String(c.user?.pk ?? c.user_id),
+				username: c.user?.username ?? 'unknown',
+				profilePicUrl: c.user?.profile_pic_url,
+				text: c.text,
+				createdAt: c.created_at,
+				likeCount: Number(raw['comment_like_count'] ?? 0),
+				hasLiked: Boolean(raw['has_liked_comment']),
+			};
+		});
+	}
+
+	public async postComment(
+		mediaId: string,
+		text: string,
+	): Promise<CommentItem> {
+		const c = await this.ig.media.comment({mediaId, text});
+		return {
+			id: String(c.pk),
+			userId: String(c.user?.pk ?? this.ig.state.cookieUserId),
+			username: c.user?.username ?? this.username ?? 'you',
+			profilePicUrl: c.user?.profile_pic_url,
+			text: c.text,
+			createdAt: c.created_at,
+			likeCount: 0,
+			hasLiked: false,
+		};
+	}
+
+	public async getProfileWithPosts(
+		username?: string,
+	): Promise<ProfileWithPosts> {
+		const targetUsername = username?.trim();
+		let targetPk = Number(this.ig.state.cookieUserId);
+		if (targetUsername) {
+			const exactUser = await this.ig.user.searchExact(targetUsername);
+			targetPk = exactUser.pk;
+		}
+
+		const info = await this.ig.user.info(targetPk);
+		const isOwnProfile =
+			String(targetPk) === String(this.ig.state.cookieUserId);
+		let isFollowing = false;
+		let isRequested = false;
+		if (!isOwnProfile) {
+			try {
+				const fsStatus = await this.ig.friendship.show(targetPk);
+				isFollowing = Boolean(fsStatus.following);
+				isRequested = Boolean(fsStatus.outgoing_request);
+			} catch {
+				// Leave defaults if friendship status fails
+			}
+		}
+
+		let posts: FeedPost[] = [];
+		if (!info.is_private || isFollowing || isOwnProfile) {
+			try {
+				const feed = this.ig.feed.user(targetPk);
+				const items = await feed.items();
+				posts = items.map(item => {
+					const raw = item as unknown as Record<string, unknown>;
+					return {
+						...item,
+						caption: item.caption ?? undefined,
+						code: typeof raw['code'] === 'string' ? raw['code'] : undefined,
+						has_liked: Boolean(raw['has_liked']),
+						has_viewer_saved: Boolean(raw['has_viewer_saved']),
+						carousel_media: item.carousel_media?.map(carouselItem => ({
+							...carouselItem,
+							user: item.user,
+							taken_at: item.taken_at,
+						})),
+					};
+				});
+			} catch (error) {
+				this.logger.warn(
+					`Could not fetch posts for ${info.username}: ${String(error)}`,
+				);
+			}
+		}
+
+		return {
+			pk: String(targetPk),
+			username: info.username,
+			fullName: info.full_name,
+			profilePicUrl: info.profile_pic_url,
+			isVerified: info.is_verified,
+			isPrivate: info.is_private,
+			biography: info.biography,
+			followerCount: info.follower_count,
+			followingCount: info.following_count,
+			mediaCount: info.media_count,
+			externalUrl: info.external_url ?? undefined,
+			isFollowing,
+			isRequested,
+			isOwnProfile,
+			posts,
+		};
+	}
+
+	public async setFollowState(
+		userId: string,
+		follow: boolean,
+	): Promise<{following: boolean; requested: boolean}> {
+		if (follow) {
+			const res = await this.ig.friendship.create(userId);
+			return {
+				following: Boolean(res.following),
+				requested: Boolean(res.outgoing_request),
+			};
+		}
+
+		const res = await this.ig.friendship.destroy(userId);
+		return {
+			following: Boolean(res.following),
+			requested: Boolean(res.outgoing_request),
+		};
+	}
+
+	public async editMessage(
+		threadId: string,
+		itemId: string,
+		text: string,
+	): Promise<void> {
+		// Verified endpoint path in com.instagram.android 460.0.0.45.74:
+		// direct_v2/threads/%s/items/%s/edit/
+		await this.ig.request.send({
+			url: `/api/v1/direct_v2/threads/${threadId}/items/${itemId}/edit/`,
+			method: 'POST',
+			form: {
+				text,
+				_uuid: this.ig.state.uuid,
+			},
+		});
+	}
+
+	public async removeReaction(
+		threadId: string,
+		itemId: string,
+		emoji: string,
+	): Promise<void> {
+		if (this.realtimeStatus === 'connected' && this.realtime) {
+			await this.realtime.direct?.sendReaction({
+				threadId,
+				itemId,
+				emoji,
+				reactionStatus: 'deleted',
+			});
+			return;
+		}
+
+		throw new Error('Real-time client not connected. Cannot remove reaction.');
 	}
 
 	public async getThreads(
@@ -1102,46 +1333,64 @@ export class InstagramClient extends EventEmitter {
 		this.realtime.on('message', (wrapper: any) => {
 			this.logger.debug(`Received MQTT "message": ${JSON.stringify(wrapper)}`);
 			// Handle reaction events
-			if (
-				wrapper.delta_type === 'deltaCreateReaction' &&
-				wrapper.message?.action_type !== 'action_log'
-			) {
-				// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-				const reactionData = parseReactionEvent(wrapper.message);
-				if (reactionData) {
-					this.emit('reaction', reactionData);
-				} else {
-					this.logger.warn(
-						`Failed to parse realtime reaction event: ${JSON.stringify(wrapper)}`,
-					);
-				}
-			} else if (wrapper.delta_type === 'deltaNewMessage') {
-				// Handle regular message events
-				// ThreadId must exist otherwise it's not possible to identify where this event belongs
+			switch (wrapper.delta_type) {
+				case 'deltaCreateReaction': {
+					if (wrapper.message?.action_type === 'action_log') break;
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+					const reactionData = parseReactionEvent(wrapper.message);
+					if (reactionData) {
+						this.emit('reaction', reactionData);
+					} else {
+						this.logger.warn(
+							`Failed to parse realtime reaction event: ${JSON.stringify(wrapper)}`,
+						);
+					}
 
-				const threadId =
-					wrapper?.message?.thread_id ?? wrapper?.message?.thread_v2_id;
-				if (!threadId) return;
-
-				// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-				const parsedMessage = parseMessageItem(wrapper.message, threadId, {
-					userCache: this.userCache,
-					currentUserId: this.ig.state.cookieUserId,
-				});
-				if (parsedMessage) {
-					this.emit('message', parsedMessage);
+					break;
 				}
-			} else if (wrapper.delta_type === 'deltaReadReceipt') {
-				// Handle read receipt events
-				// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-				const seenData = parseSeenEvent(wrapper.message);
-				const currentUserId = this.ig.state.cookieUserId;
-				if (
-					seenData?.threadId &&
-					seenData?.userId &&
-					currentUserId !== seenData.userId
-				) {
-					this.emit('threadSeen', seenData);
+
+				case 'deltaNewMessage': {
+					const threadId =
+						wrapper?.message?.thread_id ?? wrapper?.message?.thread_v2_id;
+					if (!threadId) break;
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+					const parsedMessage = parseMessageItem(wrapper.message, threadId, {
+						userCache: this.userCache,
+						currentUserId: this.ig.state.cookieUserId,
+					});
+					if (parsedMessage) {
+						this.emit('message', parsedMessage);
+					}
+
+					break;
+				}
+
+				case 'deltaReadReceipt': {
+					// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+					const seenData = parseSeenEvent(wrapper.message);
+					const currentUserId = this.ig.state.cookieUserId;
+					if (
+						seenData?.threadId &&
+						seenData?.userId &&
+						currentUserId !== seenData.userId
+					) {
+						this.emit('threadSeen', seenData);
+					}
+
+					break;
+				}
+
+				case 'deltaActivityIndicator': {
+					this.emit('typing', {
+						threadId: wrapper?.message?.thread_id,
+						userId: wrapper?.message?.user_id,
+						active: Boolean(wrapper?.message?.activity_status),
+					});
+					break;
+				}
+
+				default: {
+					break;
 				}
 			}
 		});

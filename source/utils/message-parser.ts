@@ -388,13 +388,36 @@ export function parseMessageItem(
 			};
 		}
 
-		// Reels and RavenMedia (disappearing) remain as brainrot blockers
-		case MessageSyncMessageTypes.RavenMedia:
-		case MessageSyncMessageTypes.ReelShare: {
+		// Parse shared reels / clips / disappearing media when available
+		case MessageSyncMessageTypes.ReelShare:
+		case MessageSyncMessageTypes.RavenMedia: {
+			const mediaShareItem = item as MediaShareItem & {
+				reel_share?: RawMediaSharePayload;
+				clip?: RawMediaSharePayload;
+				visual_media?: {media?: RawMediaSharePayload};
+			};
+			const candidate =
+				mediaShareItem.reel_share ??
+				mediaShareItem.clip ??
+				mediaShareItem.xma_media_share ??
+				mediaShareItem.visual_media?.media ??
+				(mediaShareItem.media as RawMediaSharePayload | undefined);
+			const post = normalizeMediaShareToPost(candidate);
+			if (post) {
+				return {
+					...baseMessage,
+					itemType: 'media_share',
+					mediaSharePost: post,
+				};
+			}
+
 			return {
 				...baseMessage,
 				itemType: 'placeholder',
-				text: `[Instagram CLI successfully blocked a brainrot]`,
+				text:
+					item.item_type === MessageSyncMessageTypes.RavenMedia
+						? '[Disappearing photo/video]'
+						: '[Shared a story/reel]',
 			};
 		}
 
@@ -411,12 +434,35 @@ export function parseMessageItem(
 		}
 
 		default: {
-			// clip seems to be a new type that is not documented and is the same as brainrot / reels
-			if ((item.item_type as any) === 'clip') {
+			// Support modern XMA / clip shares returned by Instagram 460+
+			const rawType = String(item.item_type);
+			if (
+				rawType === 'clip' ||
+				rawType === 'xma_clip' ||
+				rawType === 'xma_media_share' ||
+				rawType === 'xma_link' ||
+				rawType === 'generic_xma'
+			) {
+				const anyItem = item as Record<string, unknown>;
+				const payload = (anyItem['clip'] ??
+					anyItem['xma_media_share'] ??
+					anyItem['xma_clip'] ??
+					anyItem['media_share'] ??
+					anyItem['direct_media_share']) as RawMediaSharePayload | undefined;
+				const post = normalizeMediaShareToPost(payload);
+				if (post) {
+					return {
+						...baseMessage,
+						itemType: 'media_share',
+						mediaSharePost: post,
+					};
+				}
+
 				return {
 					...baseMessage,
 					itemType: 'placeholder',
-					text: `[Instagram CLI successfully blocked a brainrot]`,
+					text:
+						rawType === 'xma_link' ? '[Shared a link]' : '[Shared a reel/post]',
 				};
 			}
 

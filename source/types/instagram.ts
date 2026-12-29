@@ -209,3 +209,28 @@ export type MediaCandidate = {
 	width: number;
 	height: number;
 };
+
+export type CommentItem = {
+	id: string;
+	userId: string;
+	username: string;
+	profilePicUrl?: string;
+	text: string;
+	createdAt: number;
+	likeCount: number;
+	hasLiked?: boolean;
+};
+
+export type FeedPost = Post & {
+	code?: string;
+	has_liked?: boolean;
+	has_viewer_saved?: boolean;
+	location?: string;
+};
+
+export type ProfileWithPosts = ProfileInfo & {
+	isFollowing?: boolean;
+	isRequested?: boolean;
+	isOwnProfile?: boolean;
+	posts: FeedPost[];
+};

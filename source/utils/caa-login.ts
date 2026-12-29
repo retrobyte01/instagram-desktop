@@ -832,7 +832,7 @@ export class CaaLogin {
 			'X-IG-Android-ID': state.deviceId,
 			'X-IG-Timezone-Offset': String(state.timezoneOffset),
 			'X-IG-Connection-Type': 'WIFI',
-			'X-IG-Capabilities': '3brTv10=',
+			'X-IG-Capabilities': '3brTv10i',
 			'X-IG-App-ID': state.fbAnalyticsApplicationId,
 			Priority: 'u=3',
 			'User-Agent': state.appUserAgent,
