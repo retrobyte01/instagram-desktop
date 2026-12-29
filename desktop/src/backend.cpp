@@ -887,7 +887,7 @@ void Backend::seedDemoDataForTests() {
         {QStringLiteral("pk"), QStringLiteral("self")},
         {QStringLiteral("username"), QStringLiteral("omarchy_demo")},
         {QStringLiteral("fullName"), QStringLiteral("Omarchy User")},
-        {QStringLiteral("biography"), QStringLiteral("Native Qt 6 Quick + Liquid Glass.")},
+        {QStringLiteral("biography"), QStringLiteral("Native Qt 6 desktop client for Instagram.")},
         {QStringLiteral("mediaCount"), 1},
         {QStringLiteral("followerCount"), 1420},
         {QStringLiteral("followingCount"), 318},

@@ -501,7 +501,7 @@ class MockBackend {
 					isVerified: user.isVerified,
 					isPrivate: false,
 					biography: isOwn
-						? 'Building fast, mindful Linux apps on Omarchy.\nNative Qt 6 Quick + Liquid Glass.'
+						? 'Building fast, calm Linux apps on Omarchy.\nNative Qt 6 desktop client.'
 						: 'Photography, architecture, and quiet coffee shops.',
 					followerCount: isOwn ? 1420 : 8420,
 					followingCount: isOwn ? 318 : 245,

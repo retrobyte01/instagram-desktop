@@ -1,4 +1,4 @@
-# Instagram Desktop (Liquid Glass for Linux)
+# Instagram Desktop
 
 A native Qt 6 Quick (QML + C++) Linux desktop client for Instagram built on top of the forked [`supreme-gg-gg/instagram-cli`](https://github.com/supreme-gg-gg/instagram-cli) TypeScript backend.
 
@@ -6,7 +6,7 @@ A native Qt 6 Quick (QML + C++) Linux desktop client for Instagram built on top 
 
 ## Architecture
 
-- **Frontend (`desktop/`)**: C++17 + Qt 6 Quick / QML with layered **Liquid Glass** surfaces, live Omarchy theme & Hyprland rounding support, RTL mirroring, and offscreen test/screenshot support.
+- **Frontend (`desktop/`)**: C++17 + Qt 6 Quick / QML featuring a warm charcoal & terracotta palette, floating pill navigation, blurred atmospheric hero backdrops, vertical-bar section headers, live Omarchy theme & Hyprland rounding support, RTL mirroring, and offscreen test/screenshot support.
 - **Backend (`source/rpc-server.ts`, `dist/rpc-server.js`)**: Line-delimited JSON-RPC 2.0 sidecar over stdio wrapping `InstagramClient` (Bloks CAA login, HTTP/2 TLS 1.3 transport, `instagram_mqtt` realtime) with an interactive `--mock` demo mode.
 - **Android 460.0.0.45.74 baseline (via REA static inspection of the APKM)**:
   - `APP_VERSION`: `460.0.0.45.74`
@@ -18,8 +18,8 @@ A native Qt 6 Quick (QML + C++) Linux desktop client for Instagram built on top 
 ## Phase 1 Features
 
 - **Auth**: Automatic session restore, credential login (CAA Bloks), 2FA / SMS / backup code flow, and built-in Demo Mode (`--mock`).
-- **Feed**: Stories tray, Liquid Glass post cards, carousels, double-click heart pop, like/unlike, save/unsave, comments sheet, and pagination.
-- **Stories**: Stories grid and immersive Liquid Glass viewer overlay with keyboard navigation.
+- **Feed**: Hero showcase banner, filter pills (`All`, `Photos`, `Videos`, `Saved`), Stories tray, post cards, carousels, double-click heart pop, like/unlike, save/unsave, comments sheet, and pagination.
+- **Stories**: Stories grid and immersive story viewer overlay with keyboard navigation.
 - **Direct Messages**: Two-pane inbox, user search, live MQTT status, replies, reactions, editing, unsending, and inline media/shared-post previews.
 - **Profile & Saved**: Hero profile card, follow/unfollow toggle, 3-column post grid, saved posts tab, and post detail modal.
 

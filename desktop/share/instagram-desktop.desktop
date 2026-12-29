@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Instagram
-Comment=Native Linux Instagram client with Liquid Glass UI
+Comment=Native Linux desktop client for Instagram
 Exec=instagram-desktop
 Icon=instagram-desktop
 Terminal=false

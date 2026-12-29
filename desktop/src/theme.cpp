@@ -12,13 +12,13 @@
 
 namespace {
 
-// Without Omarchy: a dark surface and Omarchy's fallback yellow.
+// Default warm charcoal and terracotta palette.
 const QHash<QString, QColor> &fallbackColors() {
     static const QHash<QString, QColor> colors{
-        {"accent", QColor("#FFD60A")},  {"background", QColor("#0e0e10")}, {"foreground", QColor("#e6e6e9")},
-        {"selection", QColor("#3a3a40")}, {"muted", QColor("#5c5c66")},    {"red", QColor("#f7768e")},
-        {"green", QColor("#9ece6a")},   {"yellow", QColor("#e0af68")},     {"orange", QColor("#ff9e64")},
-        {"blue", QColor("#7aa2f7")},    {"magenta", QColor("#bb9af7")},    {"cyan", QColor("#7dcfff")},
+        {"accent", QColor("#D97757")},  {"background", QColor("#141210")}, {"foreground", QColor("#F5EFE6")},
+        {"selection", QColor("#362E29")}, {"muted", QColor("#A59A90")},    {"red", QColor("#E06C65")},
+        {"green", QColor("#52B788")},   {"yellow", QColor("#E5B567")},     {"orange", QColor("#D97757")},
+        {"blue", QColor("#7E9BB5")},    {"magenta", QColor("#B08398")},    {"cyan", QColor("#78A9A3")},
     };
     return colors;
 }

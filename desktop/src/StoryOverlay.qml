@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Immersive Liquid Glass overlay for viewing active stories.
+// Immersive warm-tinted overlay for viewing active stories.
 Rectangle {
     id: root
     property bool showing: false
@@ -10,7 +10,7 @@ Rectangle {
     signal closed()
 
     visible: showing
-    color: Qt.rgba(0.03, 0.03, 0.06, 0.88)
+    color: Qt.rgba(0.05, 0.04, 0.03, 0.88)
     z: 50
 
     onShowingChanged: {
@@ -27,25 +27,25 @@ Rectangle {
         onClicked: root.closed()
     }
 
-    LiquidGlass {
+    SurfaceCard {
         anchors.centerIn: parent
         width: Math.min(parent.width - 64, 420)
         height: Math.min(parent.height - 64, 720)
-        cornerRadius: 28
-        glassOpacity: 0.72
+        cornerRadius: 24
+        surfaceOpacity: 0.90
         contentMargin: 0
 
         MouseArea { anchors.fill: parent }
 
         Rectangle {
             anchors.fill: parent
-            radius: 28
+            radius: 24
             clip: true
             gradient: Gradient {
                 orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: "#1A1B2E" }
-                GradientStop { position: 0.5; color: "#321C3A" }
-                GradientStop { position: 1.0; color: "#111827" }
+                GradientStop { position: 0.0; color: "#2A211D" }
+                GradientStop { position: 0.5; color: "#3A2820" }
+                GradientStop { position: 1.0; color: "#151210" }
             }
 
             Image {
@@ -58,7 +58,6 @@ Rectangle {
                 visible: status === Image.Ready
             }
 
-            // Placeholder art when story image is still loading or offline.
             Column {
                 anchors.centerIn: parent
                 spacing: 10
@@ -67,8 +66,8 @@ Rectangle {
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: backend.storiesLoading ? "◌" : "✦"
-                    font.pixelSize: 42
-                    color: Qt.rgba(1, 1, 1, 0.72)
+                    font.pixelSize: 40
+                    color: "#D97757"
                 }
 
                 Label {
@@ -76,12 +75,13 @@ Rectangle {
                     text: backend.storiesLoading
                         ? qsTr("Loading story...")
                         : (root.currentStory ? "@" + root.currentStory.username : qsTr("No active stories"))
+                    font.family: "Adwaita Sans"
                     font.pixelSize: 15
-                    color: Qt.rgba(1, 1, 1, 0.85)
+                    font.weight: Font.DemiBold
+                    color: "#F5EFE6"
                 }
             }
 
-            // Top segmented progress bars + creator bar
             ColumnLayout {
                 anchors.top: parent.top
                 anchors.left: parent.left
@@ -100,8 +100,8 @@ Rectangle {
                             Layout.preferredHeight: 3
                             radius: 1.5
                             color: index <= root.storyIndex
-                                ? "white"
-                                : Qt.rgba(1, 1, 1, 0.28)
+                                ? theme.accent
+                                : Qt.rgba(0.96, 0.94, 0.90, 0.25)
                         }
                     }
                 }
@@ -119,22 +119,22 @@ Rectangle {
                     Label {
                         Layout.fillWidth: true
                         text: root.currentStory ? "@" + root.currentStory.username : ""
+                        font.family: "Adwaita Sans"
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
-                        color: "white"
+                        color: "#F5EFE6"
                         elide: Text.ElideRight
                     }
 
                     GlassButton {
                         compact: true
                         iconText: "✕"
-                        cornerRadius: 15
+                        cornerRadius: 17
                         onClicked: root.closed()
                     }
                 }
             }
 
-            // Previous / Next story controls
             GlassButton {
                 visible: root.storyIndex > 0
                 anchors.left: parent.left

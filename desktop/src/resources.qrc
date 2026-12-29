@@ -1,7 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file alias="Main.qml">Main.qml</file>
-        <file alias="LiquidGlass.qml">LiquidGlass.qml</file>
+        <file alias="SurfaceCard.qml">SurfaceCard.qml</file>
         <file alias="GlassButton.qml">GlassButton.qml</file>
         <file alias="AvatarBadge.qml">AvatarBadge.qml</file>
         <file alias="PostCard.qml">PostCard.qml</file>
