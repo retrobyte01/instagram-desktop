@@ -169,6 +169,7 @@ export type ListMediaItem<
 	pk: string;
 	label: string;
 	fullName?: string;
+	profilePicUrl?: string;
 	content: T[];
 	additional_metadata?: M;
 };
@@ -226,6 +227,10 @@ export type FeedPost = Post & {
 	has_liked?: boolean;
 	has_viewer_saved?: boolean;
 	location?: string;
+	play_count?: number;
+	audio_title?: string;
+	original_width?: number;
+	original_height?: number;
 };
 
 export type ProfileWithPosts = ProfileInfo & {

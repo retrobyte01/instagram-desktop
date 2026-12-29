@@ -4,7 +4,9 @@
         <file alias="SurfaceCard.qml">SurfaceCard.qml</file>
         <file alias="GlassButton.qml">GlassButton.qml</file>
         <file alias="AvatarBadge.qml">AvatarBadge.qml</file>
+        <file alias="IgIcon.qml">IgIcon.qml</file>
         <file alias="PostCard.qml">PostCard.qml</file>
+        <file alias="ReelsView.qml">ReelsView.qml</file>
         <file alias="StoryOverlay.qml">StoryOverlay.qml</file>
         <file alias="instagram-desktop.svg">../share/instagram-desktop.svg</file>
         <file alias="i18n/en.json">i18n/en.json</file>

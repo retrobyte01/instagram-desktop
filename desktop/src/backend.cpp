@@ -19,6 +19,14 @@ QVariantList arrayToVariantList(const QJsonArray &array) {
     return result;
 }
 
+QString jsonIdString(const QJsonValue &value) {
+    if (value.isString())
+        return value.toString();
+    if (value.isDouble())
+        return QString::number(static_cast<qlonglong>(value.toDouble()));
+    return {};
+}
+
 } // namespace
 
 Backend::Backend(bool startMock, bool autoStartProcess, QObject *parent)
@@ -222,26 +230,17 @@ void Backend::handleEvent(const QString &event, const QJsonObject &params) {
     }
 
     if (event == QStringLiteral("message")) {
-        const QVariantMap msg = params.toVariantMap();
+        QVariantMap msg = params.toVariantMap();
+        const QString msgId = jsonIdString(params.value(QStringLiteral("id")));
+        msg[QStringLiteral("id")] = msgId;
         const QString threadId = msg.value(QStringLiteral("threadId")).toString();
-        if (threadId == m_activeThreadId) {
-            bool exists = false;
-            for (const QVariant &v : m_messages) {
-                if (v.toMap().value(QStringLiteral("id")).toString() == msg.value(QStringLiteral("id")).toString()) {
-                    exists = true;
-                    break;
-                }
-            }
-            if (!exists) {
-                m_messages.append(msg);
-                emit messagesChanged();
-            }
-        }
+        if (threadId == m_activeThreadId)
+            appendMessageIfUnique(msg);
         for (qsizetype i = 0; i < m_threads.size(); ++i) {
             QVariantMap t = m_threads[i].toMap();
             if (t.value(QStringLiteral("id")).toString() == threadId) {
                 t[QStringLiteral("preview")] = msg.value(QStringLiteral("text")).toString();
-                t[QStringLiteral("unread")] = threadId != m_activeThreadId;
+                t[QStringLiteral("unread")] = threadId != m_activeThreadId && !msg.value(QStringLiteral("isOutgoing")).toBool();
                 t[QStringLiteral("lastActivity")] = msg.value(QStringLiteral("timestamp"));
                 m_threads.removeAt(i);
                 m_threads.prepend(t);
@@ -388,6 +387,7 @@ void Backend::logout() {
         m_needsVerification = false;
         m_currentUsername.clear();
         m_feedPosts.clear();
+        m_reels.clear();
         m_savedPosts.clear();
         m_storyTray.clear();
         m_activeStories.clear();
@@ -395,9 +395,12 @@ void Backend::logout() {
         m_messages.clear();
         m_activeThreadId.clear();
         m_activeThreadTitle.clear();
+        m_activeThreadAvatarUrl.clear();
+        m_activeThreadUsers.clear();
         m_profile.clear();
         emit authChanged();
         emit feedChanged();
+        emit reelsChanged();
         emit savedChanged();
         emit storiesChanged();
         emit activeStoriesChanged();
@@ -414,6 +417,7 @@ void Backend::clearAuthError() {
 
 void Backend::refreshAll() {
     loadFeed(false);
+    loadReels(false);
     loadStoryTray();
     loadThreads(false);
     loadProfile({});
@@ -441,6 +445,27 @@ void Backend::loadFeed(bool loadMore) {
             });
 }
 
+void Backend::loadReels(bool loadMore) {
+    m_reelsLoading = true;
+    emit reelsChanged();
+    callRpc(QStringLiteral("reels.list"), {{QStringLiteral("loadMore"), loadMore}},
+            [this, loadMore](const QJsonObject &res, const QString &err) {
+                m_reelsLoading = false;
+                if (!err.isEmpty()) {
+                    setStatus(err);
+                    emit reelsChanged();
+                    return;
+                }
+                const QVariantList items = arrayToVariantList(res.value(QStringLiteral("reels")).toArray());
+                if (loadMore)
+                    m_reels.append(items);
+                else
+                    m_reels = items;
+                m_reelsHasMore = res.value(QStringLiteral("hasMore")).toBool();
+                emit reelsChanged();
+            });
+}
+
 void Backend::loadSaved() {
     m_savedLoading = true;
     emit savedChanged();
@@ -457,6 +482,7 @@ void Backend::loadSaved() {
 }
 
 void Backend::toggleLike(const QString &mediaId) {
+    bool found = false;
     bool targetLiked = true;
     for (qsizetype i = 0; i < m_feedPosts.size(); ++i) {
         QVariantMap p = m_feedPosts[i].toMap();
@@ -466,7 +492,21 @@ void Backend::toggleLike(const QString &mediaId) {
             const int count = p.value(QStringLiteral("likeCount")).toInt();
             p[QStringLiteral("likeCount")] = qMax(0, count + (targetLiked ? 1 : -1));
             m_feedPosts[i] = p;
+            found = true;
             emit feedChanged();
+            break;
+        }
+    }
+    for (qsizetype i = 0; i < m_reels.size(); ++i) {
+        QVariantMap r = m_reels[i].toMap();
+        if (r.value(QStringLiteral("id")).toString() == mediaId) {
+            if (!found)
+                targetLiked = !r.value(QStringLiteral("hasLiked")).toBool();
+            r[QStringLiteral("hasLiked")] = targetLiked;
+            const int count = r.value(QStringLiteral("likeCount")).toInt();
+            r[QStringLiteral("likeCount")] = qMax(0, count + (targetLiked ? 1 : -1));
+            m_reels[i] = r;
+            emit reelsChanged();
             break;
         }
     }
@@ -479,6 +519,7 @@ void Backend::toggleLike(const QString &mediaId) {
 }
 
 void Backend::toggleSave(const QString &mediaId) {
+    bool found = false;
     bool targetSaved = true;
     for (qsizetype i = 0; i < m_feedPosts.size(); ++i) {
         QVariantMap p = m_feedPosts[i].toMap();
@@ -486,7 +527,19 @@ void Backend::toggleSave(const QString &mediaId) {
             targetSaved = !p.value(QStringLiteral("hasSaved")).toBool();
             p[QStringLiteral("hasSaved")] = targetSaved;
             m_feedPosts[i] = p;
+            found = true;
             emit feedChanged();
+            break;
+        }
+    }
+    for (qsizetype i = 0; i < m_reels.size(); ++i) {
+        QVariantMap r = m_reels[i].toMap();
+        if (r.value(QStringLiteral("id")).toString() == mediaId) {
+            if (!found)
+                targetSaved = !r.value(QStringLiteral("hasSaved")).toBool();
+            r[QStringLiteral("hasSaved")] = targetSaved;
+            m_reels[i] = r;
+            emit reelsChanged();
             break;
         }
     }
@@ -543,6 +596,15 @@ void Backend::addComment(const QString &mediaId, const QString &text) {
                         p[QStringLiteral("commentCount")] = p.value(QStringLiteral("commentCount")).toInt() + 1;
                         m_feedPosts[i] = p;
                         emit feedChanged();
+                        break;
+                    }
+                }
+                for (qsizetype i = 0; i < m_reels.size(); ++i) {
+                    QVariantMap r = m_reels[i].toMap();
+                    if (r.value(QStringLiteral("id")).toString() == mediaId) {
+                        r[QStringLiteral("commentCount")] = r.value(QStringLiteral("commentCount")).toInt() + 1;
+                        m_reels[i] = r;
+                        emit reelsChanged();
                         break;
                     }
                 }
@@ -619,14 +681,40 @@ void Backend::loadThreads(bool loadMore) {
                 if (m_activeThreadId.isEmpty() && !m_threads.isEmpty()) {
                     const QVariantMap first = m_threads.first().toMap();
                     openThread(first.value(QStringLiteral("id")).toString(),
-                               first.value(QStringLiteral("title")).toString());
+                               first.value(QStringLiteral("title")).toString(),
+                               first.value(QStringLiteral("avatarUrl")).toString());
                 }
             });
 }
 
-void Backend::openThread(const QString &threadId, const QString &title) {
+QString Backend::activeThreadAvatarFor(const QString &userId, const QString &username) const {
+    for (const QVariant &v : m_activeThreadUsers) {
+        const QVariantMap u = v.toMap();
+        const QString pic = u.value(QStringLiteral("profilePicUrl")).toString();
+        if (pic.isEmpty())
+            continue;
+        if (!userId.isEmpty() && u.value(QStringLiteral("pk")).toString() == userId)
+            return pic;
+        if (!username.isEmpty() && u.value(QStringLiteral("username")).toString().compare(username, Qt::CaseInsensitive) == 0)
+            return pic;
+    }
+    return m_activeThreadAvatarUrl;
+}
+
+void Backend::openThread(const QString &threadId, const QString &title, const QString &avatarUrl) {
     m_activeThreadId = threadId;
     m_activeThreadTitle = title;
+    m_activeThreadAvatarUrl = avatarUrl;
+    m_activeThreadUsers.clear();
+    for (const QVariant &v : m_threads) {
+        const QVariantMap t = v.toMap();
+        if (t.value(QStringLiteral("id")).toString() == threadId) {
+            m_activeThreadUsers = t.value(QStringLiteral("users")).toList();
+            if (m_activeThreadAvatarUrl.isEmpty())
+                m_activeThreadAvatarUrl = t.value(QStringLiteral("avatarUrl")).toString();
+            break;
+        }
+    }
     m_messages.clear();
     m_messagesLoading = true;
     emit messagesChanged();
@@ -661,6 +749,85 @@ void Backend::openThread(const QString &threadId, const QString &title) {
             });
 }
 
+bool Backend::appendMessageIfUnique(const QVariantMap &msg) {
+    const QString id = msg.value(QStringLiteral("id")).toString();
+    const bool isOutgoing = msg.value(QStringLiteral("isOutgoing")).toBool();
+    const QString text = msg.value(QStringLiteral("text")).toString();
+    const qint64 ts = msg.value(QStringLiteral("timestamp")).toLongLong();
+
+    if (!id.isEmpty()) {
+        for (qsizetype i = 0; i < m_messages.size(); ++i) {
+            const QVariantMap existing = m_messages[i].toMap();
+            if (existing.value(QStringLiteral("id")).toString() == id) {
+                if (existing.value(QStringLiteral("reactions")).toList().isEmpty()
+                    && !msg.value(QStringLiteral("reactions")).toList().isEmpty()) {
+                    m_messages[i] = msg;
+                    emit messagesChanged();
+                }
+                return false;
+            }
+        }
+    }
+
+    // Reconcile outgoing messages when either the HTTP response or MQTT echo lacks an item ID.
+    if (isOutgoing && !text.isEmpty()) {
+        const qsizetype floor = qMax(qsizetype(0), m_messages.size() - 12);
+        for (qsizetype i = m_messages.size() - 1; i >= floor; --i) {
+            const QVariantMap existing = m_messages[i].toMap();
+            if (!existing.value(QStringLiteral("isOutgoing")).toBool())
+                continue;
+            if (existing.value(QStringLiteral("text")).toString() != text)
+                continue;
+            const QString existingId = existing.value(QStringLiteral("id")).toString();
+            const qint64 existingTs = existing.value(QStringLiteral("timestamp")).toLongLong();
+            const bool closeInTime = existingTs == 0 || ts == 0 || qAbs(ts - existingTs) <= 15000;
+            if (!closeInTime)
+                continue;
+            if (id.isEmpty())
+                return false;
+            if (existingId.isEmpty()) {
+                m_messages[i] = msg;
+                emit messagesChanged();
+                return false;
+            }
+        }
+    }
+
+    m_messages.append(msg);
+    emit messagesChanged();
+    return true;
+}
+
+void Backend::handleSendResult(const QString &tid, const QString &trimmed, const QJsonObject &res) {
+    if (tid != m_activeThreadId)
+        return;
+    QVariantMap msg = res.value(QStringLiteral("message")).toObject().toVariantMap();
+    if (msg.isEmpty()) {
+        msg = QVariantMap{
+            {QStringLiteral("id"), jsonIdString(res.value(QStringLiteral("id")))},
+            {QStringLiteral("threadId"), tid},
+            {QStringLiteral("username"), m_currentUsername},
+            {QStringLiteral("isOutgoing"), true},
+            {QStringLiteral("timestamp"), QDateTime::currentMSecsSinceEpoch()},
+            {QStringLiteral("itemType"), QStringLiteral("text")},
+            {QStringLiteral("text"), trimmed},
+        };
+    } else {
+        msg[QStringLiteral("id")] = jsonIdString(res.value(QStringLiteral("message")).toObject().value(QStringLiteral("id")));
+    }
+    appendMessageIfUnique(msg);
+    for (qsizetype i = 0; i < m_threads.size(); ++i) {
+        QVariantMap t = m_threads[i].toMap();
+        if (t.value(QStringLiteral("id")).toString() == tid) {
+            t[QStringLiteral("preview")] = trimmed;
+            t[QStringLiteral("unread")] = false;
+            m_threads[i] = t;
+            emit threadsChanged();
+            break;
+        }
+    }
+}
+
 void Backend::sendMessage(const QString &text, const QString &replyToId) {
     const QString trimmed = text.trimmed();
     if (trimmed.isEmpty() || m_activeThreadId.isEmpty())
@@ -680,32 +847,7 @@ void Backend::sendMessage(const QString &text, const QString &replyToId) {
             setStatus(err);
             return;
         }
-        if (tid != m_activeThreadId)
-            return;
-        QVariantMap msg = res.value(QStringLiteral("message")).toObject().toVariantMap();
-        if (msg.isEmpty()) {
-            msg = QVariantMap{
-                {QStringLiteral("id"), res.value(QStringLiteral("id")).toString()},
-                {QStringLiteral("threadId"), tid},
-                {QStringLiteral("username"), m_currentUsername},
-                {QStringLiteral("isOutgoing"), true},
-                {QStringLiteral("timestamp"), QDateTime::currentMSecsSinceEpoch()},
-                {QStringLiteral("itemType"), QStringLiteral("text")},
-                {QStringLiteral("text"), trimmed},
-            };
-        }
-        m_messages.append(msg);
-        emit messagesChanged();
-        for (qsizetype i = 0; i < m_threads.size(); ++i) {
-            QVariantMap t = m_threads[i].toMap();
-            if (t.value(QStringLiteral("id")).toString() == tid) {
-                t[QStringLiteral("preview")] = trimmed;
-                t[QStringLiteral("unread")] = false;
-                m_threads[i] = t;
-                emit threadsChanged();
-                break;
-            }
-        }
+        handleSendResult(tid, trimmed, res);
     });
 }
 
@@ -857,6 +999,24 @@ void Backend::seedDemoDataForTests() {
             {QStringLiteral("imageUrl"), QString()},
         },
     };
+    m_reels = {
+        QVariantMap{
+            {QStringLiteral("id"), QStringLiteral("r1")},
+            {QStringLiteral("username"), QStringLiteral("alice_smith")},
+            {QStringLiteral("fullName"), QStringLiteral("Alice Smith")},
+            {QStringLiteral("caption"), QStringLiteral("Golden hour walk through Kyoto alleyways.")},
+            {QStringLiteral("location"), QStringLiteral("Kyoto, Japan")},
+            {QStringLiteral("likeCount"), 18400},
+            {QStringLiteral("commentCount"), 412},
+            {QStringLiteral("playCount"), 248000},
+            {QStringLiteral("audioTitle"), QStringLiteral("Warm Dusk · Original audio")},
+            {QStringLiteral("hasLiked"), false},
+            {QStringLiteral("hasSaved"), false},
+            {QStringLiteral("mediaType"), 2},
+            {QStringLiteral("imageUrl"), QString()},
+            {QStringLiteral("videoUrl"), QString()},
+        },
+    };
     m_storyTray = {
         QVariantMap{
             {QStringLiteral("pk"), QStringLiteral("1001")},
@@ -870,10 +1030,19 @@ void Backend::seedDemoDataForTests() {
             {QStringLiteral("title"), QStringLiteral("Alice Smith")},
             {QStringLiteral("preview"), QStringLiteral("Hey, are you free tonight?")},
             {QStringLiteral("unread"), true},
+            {QStringLiteral("avatarUrl"), QStringLiteral("https://example.invalid/alice.jpg")},
+            {QStringLiteral("users"), QVariantList{QVariantMap{
+                {QStringLiteral("pk"), QStringLiteral("1001")},
+                {QStringLiteral("username"), QStringLiteral("alice_smith")},
+                {QStringLiteral("fullName"), QStringLiteral("Alice Smith")},
+                {QStringLiteral("profilePicUrl"), QStringLiteral("https://example.invalid/alice.jpg")},
+            }}},
         },
     };
     m_activeThreadId = QStringLiteral("t1");
     m_activeThreadTitle = QStringLiteral("Alice Smith");
+    m_activeThreadAvatarUrl = QStringLiteral("https://example.invalid/alice.jpg");
+    m_activeThreadUsers = m_threads.first().toMap().value(QStringLiteral("users")).toList();
     m_messages = {
         QVariantMap{
             {QStringLiteral("id"), QStringLiteral("m1")},
@@ -898,8 +1067,17 @@ void Backend::seedDemoDataForTests() {
     emit authChanged();
     emit realtimeStatusChanged();
     emit feedChanged();
+    emit reelsChanged();
     emit storiesChanged();
     emit threadsChanged();
     emit messagesChanged();
     emit profileChanged();
+}
+
+void Backend::ingestMessageEventForTests(const QJsonObject &params) {
+    handleEvent(QStringLiteral("message"), params);
+}
+
+void Backend::ingestSendResultForTests(const QString &threadId, const QString &text, const QJsonObject &res) {
+    handleSendResult(threadId, text, res);
 }

@@ -27,6 +27,10 @@ class Backend : public QObject {
     Q_PROPERTY(bool feedLoading READ feedLoading NOTIFY feedChanged)
     Q_PROPERTY(bool feedHasMore READ feedHasMore NOTIFY feedChanged)
 
+    Q_PROPERTY(QVariantList reels READ reels NOTIFY reelsChanged)
+    Q_PROPERTY(bool reelsLoading READ reelsLoading NOTIFY reelsChanged)
+    Q_PROPERTY(bool reelsHasMore READ reelsHasMore NOTIFY reelsChanged)
+
     Q_PROPERTY(QVariantList savedPosts READ savedPosts NOTIFY savedChanged)
     Q_PROPERTY(bool savedLoading READ savedLoading NOTIFY savedChanged)
 
@@ -46,6 +50,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool messagesLoading READ messagesLoading NOTIFY messagesChanged)
     Q_PROPERTY(QString activeThreadId READ activeThreadId NOTIFY messagesChanged)
     Q_PROPERTY(QString activeThreadTitle READ activeThreadTitle NOTIFY messagesChanged)
+    Q_PROPERTY(QString activeThreadAvatarUrl READ activeThreadAvatarUrl NOTIFY messagesChanged)
 
     Q_PROPERTY(QVariantMap profile READ profile NOTIFY profileChanged)
     Q_PROPERTY(bool profileLoading READ profileLoading NOTIFY profileChanged)
@@ -73,6 +78,10 @@ public:
     bool feedLoading() const { return m_feedLoading; }
     bool feedHasMore() const { return m_feedHasMore; }
 
+    QVariantList reels() const { return m_reels; }
+    bool reelsLoading() const { return m_reelsLoading; }
+    bool reelsHasMore() const { return m_reelsHasMore; }
+
     QVariantList savedPosts() const { return m_savedPosts; }
     bool savedLoading() const { return m_savedLoading; }
 
@@ -92,6 +101,8 @@ public:
     bool messagesLoading() const { return m_messagesLoading; }
     QString activeThreadId() const { return m_activeThreadId; }
     QString activeThreadTitle() const { return m_activeThreadTitle; }
+    QString activeThreadAvatarUrl() const { return m_activeThreadAvatarUrl; }
+    Q_INVOKABLE QString activeThreadAvatarFor(const QString &userId, const QString &username) const;
 
     QVariantMap profile() const { return m_profile; }
     bool profileLoading() const { return m_profileLoading; }
@@ -106,6 +117,7 @@ public:
 
     Q_INVOKABLE void refreshAll();
     Q_INVOKABLE void loadFeed(bool loadMore = false);
+    Q_INVOKABLE void loadReels(bool loadMore = false);
     Q_INVOKABLE void loadSaved();
     Q_INVOKABLE void toggleLike(const QString &mediaId);
     Q_INVOKABLE void toggleSave(const QString &mediaId);
@@ -117,7 +129,7 @@ public:
     Q_INVOKABLE void closeStories();
 
     Q_INVOKABLE void loadThreads(bool loadMore = false);
-    Q_INVOKABLE void openThread(const QString &threadId, const QString &title);
+    Q_INVOKABLE void openThread(const QString &threadId, const QString &title, const QString &avatarUrl = {});
     Q_INVOKABLE void sendMessage(const QString &text, const QString &replyToId = {});
     Q_INVOKABLE void reactToMessage(const QString &itemId, const QString &emoji);
     Q_INVOKABLE void unsendMessage(const QString &messageId);
@@ -131,6 +143,8 @@ public:
 
     // Used by unit tests to inject deterministic data without spawning Node.
     void seedDemoDataForTests();
+    void ingestMessageEventForTests(const QJsonObject &params);
+    void ingestSendResultForTests(const QString &threadId, const QString &text, const QJsonObject &res);
 
 signals:
     void authChanged();
@@ -138,6 +152,7 @@ signals:
     void realtimeStatusChanged();
     void backendReadyChanged();
     void feedChanged();
+    void reelsChanged();
     void savedChanged();
     void commentsChanged();
     void storiesChanged();
@@ -155,6 +170,8 @@ private:
     void callRpc(const QString &method, const QJsonObject &params, Callback callback);
     void handleStdout();
     void handleEvent(const QString &event, const QJsonObject &params);
+    bool appendMessageIfUnique(const QVariantMap &msg);
+    void handleSendResult(const QString &threadId, const QString &trimmedText, const QJsonObject &res);
     void setStatus(const QString &message);
     QString findRpcScript() const;
 
@@ -179,6 +196,10 @@ private:
     bool m_feedLoading = false;
     bool m_feedHasMore = false;
 
+    QVariantList m_reels;
+    bool m_reelsLoading = false;
+    bool m_reelsHasMore = false;
+
     QVariantList m_savedPosts;
     bool m_savedLoading = false;
 
@@ -197,6 +218,8 @@ private:
     bool m_messagesLoading = false;
     QString m_activeThreadId;
     QString m_activeThreadTitle;
+    QString m_activeThreadAvatarUrl;
+    QVariantList m_activeThreadUsers;
 
     QVariantMap m_profile;
     bool m_profileLoading = false;

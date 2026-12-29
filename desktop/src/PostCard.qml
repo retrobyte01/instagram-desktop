@@ -2,13 +2,16 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-SurfaceCard {
+// Authentic Instagram web single-column feed post on pure #000000 background.
+Item {
     id: root
     required property var post
     property bool showOpenButton: true
+    property bool showDivider: true
     signal openComments(string mediaId)
     signal openProfile(string username)
     signal openDetail(var postData)
+    signal openReels(string mediaId)
 
     property int carouselIndex: 0
     property bool videoActive: false
@@ -26,16 +29,10 @@ SurfaceCard {
         }
     }
 
-    cornerRadius: 20
-    surfaceOpacity: 0.72
-    contentMargin: 0
     implicitHeight: cardCol.implicitHeight
 
     function formatCount(n) {
-        const num = Number(n || 0)
-        if (num >= 1000000) return (num / 1000000).toFixed(1) + "M"
-        if (num >= 1000) return (num / 1000).toFixed(1) + "K"
-        return String(num)
+        return Number(n || 0).toLocaleString()
     }
 
     function triggerHeartPop() {
@@ -51,19 +48,22 @@ SurfaceCard {
         anchors.top: parent.top
         spacing: 0
 
-        // Header
+        // Post Header (avatar, bold username, location, more button)
         RowLayout {
             Layout.fillWidth: true
-            Layout.margins: 14
-            Layout.bottomMargin: 10
-            spacing: 11
+            Layout.topMargin: 12
+            Layout.bottomMargin: 12
+            Layout.leftMargin: 4
+            Layout.rightMargin: 4
+            spacing: 12
 
             AvatarBadge {
-                size: 36
+                size: 38
                 name: root.post.username || "?"
                 imageUrl: root.post.profilePicUrl || ""
                 showRing: true
                 unseen: true
+                ringWidth: 2.0
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -75,19 +75,45 @@ SurfaceCard {
                 Layout.fillWidth: true
                 spacing: 1
 
-                Label {
-                    Layout.fillWidth: true
-                    text: "@" + (root.post.username || "")
-                    font.family: "Adwaita Sans"
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    color: "#F5EFE6"
-                    elide: Text.ElideRight
+                RowLayout {
+                    spacing: 5
+                    Label {
+                        text: root.post.username || ""
+                        font.family: "Adwaita Sans"
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                        color: "#F5F5F5"
+                        elide: Text.ElideRight
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.openProfile(root.post.username || "")
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openProfile(root.post.username || "")
+                        }
+                    }
+
+                    IgIcon {
+                        visible: Boolean(root.post.isVerified)
+                        name: "verified"
+                        size: 13
+                        tint: "#0095F6"
+                    }
+
+                    Label {
+                        visible: root.activeMedia.mediaType === 2
+                        text: "• " + qsTr("Watch in Reels")
+                        font.family: "Adwaita Sans"
+                        font.pixelSize: 12
+                        font.weight: Font.DemiBold
+                        color: reelJumpMouse.containsMouse ? "#E0F1FF" : "#0095F6"
+
+                        MouseArea {
+                            id: reelJumpMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openReels(String(root.post.id || ""))
+                        }
                     }
                 }
 
@@ -96,56 +122,47 @@ SurfaceCard {
                     visible: (root.post.location || "") !== ""
                     text: root.post.location || ""
                     font.family: "Adwaita Sans"
-                    font.pixelSize: 11
-                    color: "#A59A90"
+                    font.pixelSize: 12
+                    color: "#F5F5F5"
+                    opacity: 0.85
                     elide: Text.ElideRight
                 }
             }
 
             Rectangle {
-                visible: root.activeMedia.mediaType === 2
-                height: 22
-                width: typeTag.implicitWidth + 14
-                radius: 11
-                color: Qt.rgba(0.85, 0.47, 0.34, 0.22)
-                border.width: 1
-                border.color: Qt.rgba(0.85, 0.47, 0.34, 0.48)
-                Label {
-                    id: typeTag
-                    anchors.centerIn: parent
-                    text: qsTr("Reel")
-                    font.family: "Adwaita Sans"
-                    font.pixelSize: 10
-                    font.weight: Font.DemiBold
-                    color: "#F0A88E"
-                }
-            }
-
-            GlassButton {
                 visible: root.showOpenButton
-                compact: true
-                iconText: "↗"
-                cornerRadius: 17
-                onClicked: root.openDetail(root.post)
+                width: 30
+                height: 30
+                radius: 15
+                color: dotsMouse.containsMouse ? "#1A1A1A" : "transparent"
+
+                IgIcon {
+                    anchors.centerIn: parent
+                    name: "dots"
+                    size: 18
+                    tint: "#F5F5F5"
+                }
+
+                MouseArea {
+                    id: dotsMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.openDetail(root.post)
+                }
             }
         }
 
-        // Media stage
+        // Edge-to-edge Media Frame (subtle 4px rounding + 1px #262626 border)
         Rectangle {
             id: mediaFrame
             Layout.fillWidth: true
-            Layout.leftMargin: 12
-            Layout.rightMargin: 12
-            Layout.preferredHeight: 370
-            radius: 14
+            Layout.preferredHeight: 468
+            radius: 4
+            color: "#121212"
+            border.width: 1
+            border.color: "#262626"
             clip: true
-
-            gradient: Gradient {
-                orientation: Gradient.Vertical
-                GradientStop { position: 0.0; color: "#2A221E" }
-                GradientStop { position: 0.55; color: "#362721" }
-                GradientStop { position: 1.0; color: "#1A1614" }
-            }
 
             Image {
                 id: postImage
@@ -157,26 +174,17 @@ SurfaceCard {
                 visible: !root.videoActive && status === Image.Ready
             }
 
-            // Warm placeholder when image URL is unavailable or loading offline.
+            // Neutral placeholder when image is unavailable or loading offline.
             Column {
                 anchors.centerIn: parent
                 spacing: 8
                 visible: !root.videoActive && postImage.status !== Image.Ready
 
-                Rectangle {
+                IgIcon {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 48
-                    height: 48
-                    radius: 24
-                    color: Qt.rgba(0.85, 0.47, 0.34, 0.16)
-                    border.width: 1
-                    border.color: Qt.rgba(0.85, 0.47, 0.34, 0.34)
-                    Label {
-                        anchors.centerIn: parent
-                        text: root.activeMedia.mediaType === 2 ? "▶" : "◈"
-                        font.pixelSize: 20
-                        color: "#E39B81"
-                    }
+                    name: root.activeMedia.mediaType === 2 ? "reels" : "camera"
+                    size: 36
+                    tint: "#525252"
                 }
 
                 Label {
@@ -184,7 +192,7 @@ SurfaceCard {
                     text: root.activeMedia.mediaType === 2 ? qsTr("Video post") : qsTr("Photo")
                     font.family: "Adwaita Sans"
                     font.pixelSize: 12
-                    color: "#B9AEA4"
+                    color: "#737373"
                 }
             }
 
@@ -197,35 +205,22 @@ SurfaceCard {
                     Label {
                         anchors.centerIn: parent
                         text: qsTr("Video playback active")
-                        color: "#F5EFE6"
+                        color: "#F5F5F5"
                     }
                 }
             }
 
-            // Bottom subtle vignette for legibility
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 70
-                gradient: Gradient {
-                    GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.rgba(0.08, 0.07, 0.06, 0.45) }
-                }
-            }
-
-            // Carousel indicator pill
+            // Carousel counter pill
             Rectangle {
                 visible: (root.post.carousel || []).length > 1
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.margins: 10
-                height: 24
-                width: carouselText.implicitWidth + 16
-                radius: 12
-                color: Qt.rgba(0.09, 0.08, 0.07, 0.72)
-                border.width: 1
-                border.color: Qt.rgba(0.96, 0.94, 0.90, 0.18)
+                anchors.margins: 12
+                height: 22
+                width: carouselText.implicitWidth + 14
+                radius: 11
+                color: Qt.rgba(0, 0, 0, 0.72)
+
                 Label {
                     id: carouselText
                     anchors.centerIn: parent
@@ -233,38 +228,76 @@ SurfaceCard {
                     font.family: "Adwaita Sans"
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
-                    color: "#F5EFE6"
+                    color: "#FFFFFF"
                 }
             }
 
-            // Carousel arrows
-            GlassButton {
+            // Carousel prev/next buttons (Instagram style translucent white circle)
+            Rectangle {
                 visible: (root.post.carousel || []).length > 1 && root.carouselIndex > 0
                 anchors.left: parent.left
                 anchors.leftMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                compact: true
-                iconText: "‹"
-                cornerRadius: 17
-                onClicked: --root.carouselIndex
+                width: 28; height: 28; radius: 14
+                color: Qt.rgba(1, 1, 1, 0.85)
+                IgIcon {
+                    anchors.centerIn: parent
+                    name: "chevron_left"
+                    size: 16
+                    tint: "#000000"
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: --root.carouselIndex
+                }
             }
-            GlassButton {
+
+            Rectangle {
                 visible: (root.post.carousel || []).length > 1 && root.carouselIndex < (root.post.carousel || []).length - 1
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                compact: true
-                iconText: "›"
-                cornerRadius: 17
-                onClicked: ++root.carouselIndex
+                width: 28; height: 28; radius: 14
+                color: Qt.rgba(1, 1, 1, 0.85)
+                IgIcon {
+                    anchors.centerIn: parent
+                    name: "chevron_right"
+                    size: 16
+                    tint: "#000000"
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ++root.carouselIndex
+                }
+            }
+
+            // Carousel dot indicator row
+            Row {
+                visible: (root.post.carousel || []).length > 1
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 12
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 5
+                Repeater {
+                    model: (root.post.carousel || []).length
+                    Rectangle {
+                        required property int index
+                        width: 6; height: 6; radius: 3
+                        color: index === root.carouselIndex
+                            ? "#FFFFFF"
+                            : Qt.rgba(1, 1, 1, 0.42)
+                    }
+                }
             }
 
             // Double-click heart pop
-            Label {
+            IgIcon {
                 anchors.centerIn: parent
-                text: "♥"
-                font.pixelSize: 82
-                color: "#D97757"
+                name: "heart_filled"
+                size: 88
+                tint: "#FFFFFF"
                 scale: root.heartPopScale
                 opacity: root.heartPopOpacity
             }
@@ -273,17 +306,17 @@ SurfaceCard {
                 id: heartAnim
                 NumberAnimation {
                     target: root; property: "heartPopScale"
-                    from: 0.3; to: 1.24; duration: 240; easing.type: Easing.OutBack
+                    from: 0.35; to: 1.18; duration: 220; easing.type: Easing.OutBack
                 }
                 SequentialAnimation {
                     NumberAnimation {
                         target: root; property: "heartPopOpacity"
-                        from: 0.0; to: 0.95; duration: 120
+                        from: 0.0; to: 0.94; duration: 100
                     }
                     PauseAnimation { duration: 260 }
                     NumberAnimation {
                         target: root; property: "heartPopOpacity"
-                        to: 0.0; duration: 260
+                        to: 0.0; duration: 240
                     }
                 }
             }
@@ -294,53 +327,144 @@ SurfaceCard {
             }
         }
 
-        // Action row
+        // Bare Instagram Icon Action Row
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: 14
-            Layout.rightMargin: 14
-            Layout.topMargin: 11
-            Layout.bottomMargin: 8
-            spacing: 8
+            Layout.topMargin: 10
+            Layout.bottomMargin: 6
+            Layout.leftMargin: 2
+            Layout.rightMargin: 2
+            spacing: 14
 
-            GlassButton {
-                compact: true
-                iconText: root.post.hasLiked ? "♥" : "♡"
-                text: root.formatCount(root.post.likeCount)
-                active: Boolean(root.post.hasLiked)
-                onClicked: backend.toggleLike(String(root.post.id))
+            Item {
+                width: 26; height: 26
+                IgIcon {
+                    anchors.centerIn: parent
+                    name: root.post.hasLiked ? "heart_filled" : "heart"
+                    size: 24
+                    tint: root.post.hasLiked ? "#FF3040" : (likeMouse.containsMouse ? "#A8A8A8" : "#F5F5F5")
+                }
+                MouseArea {
+                    id: likeMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: backend.toggleLike(String(root.post.id))
+                }
             }
 
-            GlassButton {
-                compact: true
-                iconText: "◉"
-                text: root.formatCount(root.post.commentCount)
-                onClicked: root.openComments(String(root.post.id))
+            Item {
+                width: 26; height: 26
+                IgIcon {
+                    anchors.centerIn: parent
+                    name: "comment"
+                    size: 23
+                    tint: cmtMouse.containsMouse ? "#A8A8A8" : "#F5F5F5"
+                }
+                MouseArea {
+                    id: cmtMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.openComments(String(root.post.id))
+                }
+            }
+
+            Item {
+                visible: root.showOpenButton
+                width: 26; height: 26
+                IgIcon {
+                    anchors.centerIn: parent
+                    name: "messages"
+                    size: 22
+                    tint: shareMouse.containsMouse ? "#A8A8A8" : "#F5F5F5"
+                }
+                MouseArea {
+                    id: shareMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.openDetail(root.post)
+                }
             }
 
             Item { Layout.fillWidth: true }
 
-            GlassButton {
-                compact: true
-                iconText: root.post.hasSaved ? "★" : "☆"
-                text: root.post.hasSaved ? qsTr("Saved") : qsTr("Save")
-                active: Boolean(root.post.hasSaved)
-                onClicked: backend.toggleSave(String(root.post.id))
+            Item {
+                width: 26; height: 26
+                IgIcon {
+                    anchors.centerIn: parent
+                    name: root.post.hasSaved ? "bookmark_filled" : "bookmark"
+                    size: 23
+                    tint: saveMouse.containsMouse ? "#A8A8A8" : "#F5F5F5"
+                }
+                MouseArea {
+                    id: saveMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: backend.toggleSave(String(root.post.id))
+                }
             }
         }
 
-        // Caption
+        // Likes count
         Label {
             Layout.fillWidth: true
-            Layout.leftMargin: 16
-            Layout.rightMargin: 16
-            Layout.bottomMargin: 14
-            visible: (root.post.caption || "") !== ""
-            text: "@" + (root.post.username || "") + "  " + (root.post.caption || "")
+            Layout.leftMargin: 2
+            Layout.rightMargin: 2
+            Layout.bottomMargin: 6
+            text: qsTr("%1 likes").arg(root.formatCount(root.post.likeCount))
             font.family: "Adwaita Sans"
-            font.pixelSize: 13
-            color: "#ECE5DC"
+            font.pixelSize: 14
+            font.weight: Font.DemiBold
+            color: "#F5F5F5"
+        }
+
+        // Inline bold username + caption
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: 2
+            Layout.rightMargin: 2
+            Layout.bottomMargin: 6
+            visible: (root.post.caption || "") !== ""
+            textFormat: Text.StyledText
+            text: "<b>" + (root.post.username || "").replace(/</g, "&lt;") + "</b> "
+                  + (root.post.caption || "").replace(/</g, "&lt;")
+            font.family: "Adwaita Sans"
+            font.pixelSize: 14
+            color: "#F5F5F5"
             wrapMode: Text.Wrap
+        }
+
+        // View all comments link
+        Label {
+            Layout.leftMargin: 2
+            Layout.bottomMargin: 16
+            visible: Number(root.post.commentCount || 0) > 0
+            text: qsTr("View all %1 comments").arg(root.formatCount(root.post.commentCount))
+            font.family: "Adwaita Sans"
+            font.pixelSize: 14
+            color: "#A8A8A8"
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openComments(String(root.post.id))
+            }
+        }
+
+        Item {
+            visible: Number(root.post.commentCount || 0) === 0
+            Layout.preferredHeight: 10
+        }
+
+        // Instagram bottom hairline divider
+        Rectangle {
+            visible: root.showDivider
+            Layout.fillWidth: true
+            Layout.preferredHeight: 1
+            color: "#262626"
         }
     }
 }

@@ -175,17 +175,76 @@ private slots:
         backend.seedDemoDataForTests();
         QVERIFY(backend.authenticated());
         QCOMPARE(backend.feedPosts().size(), 1);
+        QCOMPARE(backend.reels().size(), 1);
         QCOMPARE(backend.unreadCount(), 1);
         QCOMPARE(backend.storyTray().size(), 1);
+        QCOMPARE(backend.activeThreadAvatarUrl(), QStringLiteral("https://example.invalid/alice.jpg"));
+        QCOMPARE(backend.activeThreadAvatarFor(QStringLiteral("1001"), QStringLiteral("alice_smith")),
+                 QStringLiteral("https://example.invalid/alice.jpg"));
     }
 
     void themeFallsBack() {
         QTemporaryDir dir;
         Theme theme(dir.path());
-        QCOMPARE(theme.accent(), QColor("#D97757"));
+        QCOMPARE(theme.accent(), QColor("#0095F6"));
         QCOMPARE(theme.accentForeground(), QColor("black"));
         QVERIFY(!theme.light());
         QCOMPARE(theme.radius(), 0);
+    }
+
+    void dmSendDoesNotDuplicateOnRealtimeEcho() {
+        Backend backend(false, false);
+        backend.seedDemoDataForTests();
+        const int initialCount = backend.messages().size();
+
+        // Case 1: MQTT echo arrives BEFORE HTTP direct.send response.
+        backend.ingestMessageEventForTests(QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("dm_100")},
+            {QStringLiteral("threadId"), QStringLiteral("t1")},
+            {QStringLiteral("username"), QStringLiteral("omarchy_demo")},
+            {QStringLiteral("isOutgoing"), true},
+            {QStringLiteral("timestamp"), 1700000000000.0},
+            {QStringLiteral("itemType"), QStringLiteral("text")},
+            {QStringLiteral("text"), QStringLiteral("Hello first")},
+        });
+        backend.ingestSendResultForTests(
+            QStringLiteral("t1"),
+            QStringLiteral("Hello first"),
+            QJsonObject{{QStringLiteral("id"), QStringLiteral("dm_100")}});
+        QCOMPARE(backend.messages().size(), initialCount + 1);
+
+        // Case 2: HTTP direct.send response arrives BEFORE MQTT echo.
+        backend.ingestSendResultForTests(
+            QStringLiteral("t1"),
+            QStringLiteral("Hello second"),
+            QJsonObject{{QStringLiteral("id"), QStringLiteral("dm_101")}});
+        backend.ingestMessageEventForTests(QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("dm_101")},
+            {QStringLiteral("threadId"), QStringLiteral("t1")},
+            {QStringLiteral("username"), QStringLiteral("omarchy_demo")},
+            {QStringLiteral("isOutgoing"), true},
+            {QStringLiteral("timestamp"), 1700000005000.0},
+            {QStringLiteral("itemType"), QStringLiteral("text")},
+            {QStringLiteral("text"), QStringLiteral("Hello second")},
+        });
+        QCOMPARE(backend.messages().size(), initialCount + 2);
+
+        // Case 3: HTTP response has empty ID, MQTT echo fills in the real ID.
+        backend.ingestSendResultForTests(
+            QStringLiteral("t1"),
+            QStringLiteral("Hello third"),
+            QJsonObject{{QStringLiteral("id"), QString()}});
+        backend.ingestMessageEventForTests(QJsonObject{
+            {QStringLiteral("id"), QStringLiteral("dm_102")},
+            {QStringLiteral("threadId"), QStringLiteral("t1")},
+            {QStringLiteral("username"), QStringLiteral("omarchy_demo")},
+            {QStringLiteral("isOutgoing"), true},
+            {QStringLiteral("timestamp"), QDateTime::currentMSecsSinceEpoch()},
+            {QStringLiteral("itemType"), QStringLiteral("text")},
+            {QStringLiteral("text"), QStringLiteral("Hello third")},
+        });
+        QCOMPARE(backend.messages().size(), initialCount + 3);
+        QCOMPARE(backend.messages().last().toMap().value(QStringLiteral("id")).toString(), QStringLiteral("dm_102"));
     }
 
     void themeReadsThePalette() {

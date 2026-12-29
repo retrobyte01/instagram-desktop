@@ -80,6 +80,8 @@ function serializePost(p: FeedPost) {
 		imageUrl: bestImageUrl(p.image_versions2),
 		videoUrl: bestVideoUrl(p.video_versions),
 		location: p.location ?? '',
+		playCount: p.play_count ?? 0,
+		audioTitle: p.audio_title ?? '',
 		carouselCount: p.carousel_media?.length ?? 0,
 		carousel: (p.carousel_media ?? []).map(item => ({
 			id: String(item.id),
@@ -184,7 +186,7 @@ function serializeThread(t: Thread) {
 				? t.lastActivity.getTime()
 				: Number(t.lastActivity),
 		preview,
-		avatarUrl: t.users[0]?.profilePicUrl ?? '',
+		avatarUrl: t.users.find(u => u.profilePicUrl)?.profilePicUrl ?? '',
 		users: t.users.map(u => ({
 			pk: u.pk,
 			username: u.username,
@@ -217,8 +219,120 @@ class MockBackend {
 		][idx % 4],
 	}));
 
+	private readonly reels: FeedPost[] = [
+		{
+			id: 'reel_1',
+			code: 'REEL1001',
+			media_type: 2,
+			taken_at: Math.floor(Date.now() / 1000) - 3600,
+			original_width: 1080,
+			original_height: 1920,
+			user: {
+				pk: 1001,
+				username: 'alice_smith',
+				full_name: 'Alice Smith',
+				profilePicUrl: mockUsers[0]?.profilePicUrl,
+			},
+			caption: {text: 'Golden hour walk through Kyoto alleyways.'},
+			like_count: 18_400,
+			comment_count: 412,
+			has_liked: false,
+			has_viewer_saved: false,
+			location: 'Kyoto, Japan',
+			play_count: 248_000,
+			audio_title: 'Warm Dusk · Original audio',
+			video_versions: [
+				{
+					url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+					width: 720,
+					height: 1280,
+				},
+			],
+		},
+		{
+			id: 'reel_2',
+			code: 'REEL1002',
+			media_type: 2,
+			taken_at: Math.floor(Date.now() / 1000) - 7200,
+			original_width: 1080,
+			original_height: 1920,
+			user: {
+				pk: 1002,
+				username: 'bob_johnson',
+				full_name: 'Bob Johnson',
+				profilePicUrl: mockUsers[1]?.profilePicUrl,
+			},
+			caption: {text: 'Espresso pour-over ritual on a rainy Sunday morning.'},
+			like_count: 9240,
+			comment_count: 189,
+			has_liked: true,
+			has_viewer_saved: false,
+			location: 'Melbourne, AU',
+			play_count: 112_500,
+			audio_title: 'Coffeehouse Tape · lo-fi mix',
+			video_versions: [
+				{
+					url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+					width: 720,
+					height: 1280,
+				},
+			],
+		},
+		{
+			id: 'reel_3',
+			code: 'REEL1003',
+			media_type: 2,
+			taken_at: Math.floor(Date.now() / 1000) - 10_800,
+			original_width: 1080,
+			original_height: 1920,
+			user: {
+				pk: 1003,
+				username: 'charlie_brown',
+				full_name: 'Charlie Brown',
+				profilePicUrl: mockUsers[2]?.profilePicUrl,
+			},
+			caption: {text: 'Pacific coast highway right before blue hour.'},
+			like_count: 31_200,
+			comment_count: 740,
+			has_liked: false,
+			has_viewer_saved: true,
+			location: 'Big Sur, CA',
+			play_count: 495_000,
+			audio_title: 'Coastal Drift · Original audio',
+			video_versions: [
+				{
+					url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoy.mp4',
+					width: 720,
+					height: 1280,
+				},
+			],
+		},
+		{
+			id: 'reel_4',
+			code: 'REEL1004',
+			media_type: 2,
+			taken_at: Math.floor(Date.now() / 1000) - 14_400,
+			original_width: 1080,
+			original_height: 1920,
+			user: {
+				pk: 1004,
+				username: 'diana_prince',
+				full_name: 'Diana Prince',
+				profilePicUrl: mockUsers[3]?.profilePicUrl,
+			},
+			caption: {text: 'Minimalist desk setup running Omarchy on Linux.'},
+			like_count: 6780,
+			comment_count: 156,
+			has_liked: false,
+			has_viewer_saved: false,
+			location: 'Copenhagen, DK',
+			play_count: 84_200,
+			audio_title: 'Analog Pulse · Original audio',
+		},
+	];
+
 	constructor() {
-		for (const p of this.posts) {
+		for (const p of [...this.posts, ...this.reels]) {
 			if (p.has_liked) this.likedPosts.add(String(p.id));
 			if (p.has_viewer_saved) this.savedPosts.add(String(p.id));
 			this.comments.set(String(p.id), [
@@ -312,9 +426,22 @@ class MockBackend {
 				};
 			}
 
+			case 'reels.list': {
+				return {
+					reels: this.reels.map(r =>
+						serializePost({
+							...r,
+							has_liked: this.likedPosts.has(String(r.id)),
+							has_viewer_saved: this.savedPosts.has(String(r.id)),
+						}),
+					),
+					hasMore: false,
+				};
+			}
+
 			case 'saved.list': {
 				return {
-					posts: this.posts
+					posts: [...this.posts, ...this.reels]
 						.filter(p => this.savedPosts.has(String(p.id)))
 						.map(p =>
 							serializePost({
@@ -329,7 +456,9 @@ class MockBackend {
 			case 'feed.like': {
 				const id = str(params['mediaId']);
 				const liked = Boolean(params['liked']);
-				const post = this.posts.find(p => String(p.id) === id);
+				const post = [...this.posts, ...this.reels].find(
+					p => String(p.id) === id,
+				);
 				if (liked && !this.likedPosts.has(id)) {
 					this.likedPosts.add(id);
 					if (post) post.like_count++;
@@ -372,7 +501,9 @@ class MockBackend {
 				const list = this.comments.get(id) ?? [];
 				list.push(item);
 				this.comments.set(id, list);
-				const post = this.posts.find(p => String(p.id) === id);
+				const post = [...this.posts, ...this.reels].find(
+					p => String(p.id) === id,
+				);
 				if (post) post.comment_count++;
 				return {
 					comment: item,
@@ -617,6 +748,15 @@ class LiveBackend {
 				};
 			}
 
+			case 'reels.list': {
+				const client = this.requireClient();
+				const res = await client.getReelsFeed(Boolean(params['loadMore']));
+				return {
+					reels: res.reels.map(r => serializePost(r)),
+					hasMore: res.hasMore,
+				};
+			}
+
 			case 'saved.list': {
 				const client = this.requireClient();
 				const posts = await client.getSavedPosts();
@@ -662,7 +802,7 @@ class LiveBackend {
 						pk: item.pk,
 						username: item.label,
 						fullName: item.fullName ?? '',
-						profilePicUrl: '',
+						profilePicUrl: item.profilePicUrl ?? '',
 						hasUnseen: true,
 					})),
 				};
@@ -713,7 +853,7 @@ class LiveBackend {
 					str(params['threadId']),
 					str(params['text']),
 				);
-				return {id};
+				return {id: id ? String(id) : ''};
 			}
 
 			case 'direct.reply': {
@@ -729,7 +869,7 @@ class LiveBackend {
 					str(params['text']),
 					original,
 				);
-				return {id};
+				return {id: id ? String(id) : ''};
 			}
 
 			case 'direct.react': {

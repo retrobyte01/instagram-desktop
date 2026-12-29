@@ -184,6 +184,9 @@ export class InstagramClient extends EventEmitter {
 		| ReturnType<IgApiClientExt['feed']['timeline']>
 		| undefined = undefined;
 
+	// Pagination cursor for Reels (clips/discover)
+	private reelsMaxId: string | undefined = undefined;
+
 	// Threads cache for search functionality
 	private threadsCache: Thread[] = [];
 	private threadsCacheTimestamp: number | undefined = undefined;
@@ -1225,12 +1228,138 @@ export class InstagramClient extends EventEmitter {
 					pk: String(item.user.pk),
 					label: item.user.username ?? `User_${item.user.pk}`,
 					fullName: item.user.full_name,
+					profilePicUrl: item.user.profile_pic_url,
 					content: [], // Stories will be lazy-loaded
 				}));
 
 			return storyReels;
 		} catch (error) {
 			this.logger.error('Failed to fetch reels tray', error);
+			throw error;
+		}
+	}
+
+	/**
+	 * Fetches Instagram Reels via /api/v1/clips/discover/ with pagination.
+	 */
+	public async getReelsFeed(
+		loadMore = false,
+	): Promise<{reels: FeedPost[]; hasMore: boolean}> {
+		if (!loadMore) {
+			this.reelsMaxId = undefined;
+		}
+
+		try {
+			const response = await this.ig.request.send<Record<string, unknown>>({
+				url: '/api/v1/clips/discover/',
+				method: 'POST',
+				form: {
+					_uuid: this.ig.state.uuid,
+					container_module: 'clips_viewer_clips_tab',
+					max_id: this.reelsMaxId ?? '',
+					seen_reels: '[]',
+				},
+			});
+
+			const body = response.body ?? {};
+			const rawItems = Array.isArray(body['items']) ? body['items'] : [];
+			const reels: FeedPost[] = [];
+
+			for (const entry of rawItems) {
+				const rec = entry as Record<string, unknown>;
+				const media = (rec['media'] ?? rec) as Record<string, unknown>;
+				if (!media || (!media['id'] && !media['pk'])) continue;
+
+				const userRaw = (media['user'] ?? {}) as Record<string, unknown>;
+				const captionRaw = media['caption'] as
+					| Record<string, unknown>
+					| undefined;
+				const clipsMeta = media['clips_metadata'] as
+					| Record<string, unknown>
+					| undefined;
+				const audioInfo = clipsMeta?.['original_sound_info'] as
+					| Record<string, unknown>
+					| undefined;
+				const musicInfo = (
+					clipsMeta?.['music_info'] as Record<string, unknown> | undefined
+				)?.['music_asset_info'] as Record<string, unknown> | undefined;
+				const audioTitle =
+					typeof musicInfo?.['title'] === 'string'
+						? `${musicInfo['title']}${typeof musicInfo['display_artist'] === 'string' ? ` · ${musicInfo['display_artist']}` : ''}`
+						: typeof audioInfo?.['original_audio_title'] === 'string'
+							? audioInfo['original_audio_title']
+							: 'Original audio';
+
+				const imgV2 = media['image_versions2'] as
+					| {candidates: Array<{url: string; width: number; height: number}>}
+					| undefined;
+				const vidVersions = media['video_versions'] as
+					| Array<{url: string; width: number; height: number}>
+					| undefined;
+				const locationRaw = media['location'] as
+					| Record<string, unknown>
+					| undefined;
+				const rawId = media['id'] ?? media['pk'];
+				const mediaId =
+					typeof rawId === 'string' || typeof rawId === 'number'
+						? String(rawId)
+						: '';
+				if (!mediaId) continue;
+
+				reels.push({
+					id: mediaId,
+					code: typeof media['code'] === 'string' ? media['code'] : '',
+					media_type: 2,
+					taken_at: Number(media['taken_at'] ?? Math.floor(Date.now() / 1000)),
+					image_versions2: imgV2,
+					video_versions: vidVersions,
+					original_width: Number(media['original_width'] ?? 1080),
+					original_height: Number(media['original_height'] ?? 1920),
+					user: {
+						pk: Number(userRaw['pk'] ?? 0),
+						username:
+							typeof userRaw['username'] === 'string'
+								? userRaw['username']
+								: 'unknown',
+						full_name:
+							typeof userRaw['full_name'] === 'string'
+								? userRaw['full_name']
+								: '',
+						profilePicUrl:
+							typeof userRaw['profile_pic_url'] === 'string'
+								? userRaw['profile_pic_url']
+								: undefined,
+					},
+					caption:
+						typeof captionRaw?.['text'] === 'string'
+							? {text: captionRaw['text']}
+							: undefined,
+					like_count: Number(media['like_count'] ?? 0),
+					comment_count: Number(media['comment_count'] ?? 0),
+					has_liked: Boolean(media['has_liked']),
+					has_viewer_saved: Boolean(media['has_viewer_saved']),
+					location:
+						typeof locationRaw?.['name'] === 'string'
+							? locationRaw['name']
+							: '',
+					play_count: Number(media['play_count'] ?? media['view_count'] ?? 0),
+					audio_title: audioTitle,
+				});
+			}
+
+			const pagingInfo = body['paging_info'] as
+				| Record<string, unknown>
+				| undefined;
+			const nextMaxId =
+				typeof pagingInfo?.['max_id'] === 'string'
+					? pagingInfo['max_id']
+					: undefined;
+			const moreAvailable = Boolean(pagingInfo?.['more_available']);
+			this.reelsMaxId = nextMaxId;
+
+			return {reels, hasMore: moreAvailable && Boolean(nextMaxId)};
+		} catch (error) {
+			this.logger.error('Failed to fetch reels discover feed', error);
 			throw error;
 		}
 	}

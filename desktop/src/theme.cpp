@@ -12,13 +12,13 @@
 
 namespace {
 
-// Default warm charcoal and terracotta palette.
+// Default Instagram dark mode palette.
 const QHash<QString, QColor> &fallbackColors() {
     static const QHash<QString, QColor> colors{
-        {"accent", QColor("#D97757")},  {"background", QColor("#141210")}, {"foreground", QColor("#F5EFE6")},
-        {"selection", QColor("#362E29")}, {"muted", QColor("#A59A90")},    {"red", QColor("#E06C65")},
-        {"green", QColor("#52B788")},   {"yellow", QColor("#E5B567")},     {"orange", QColor("#D97757")},
-        {"blue", QColor("#7E9BB5")},    {"magenta", QColor("#B08398")},    {"cyan", QColor("#78A9A3")},
+        {"accent", QColor("#0095F6")},  {"background", QColor("#000000")}, {"foreground", QColor("#F5F5F5")},
+        {"selection", QColor("#262626")}, {"muted", QColor("#A8A8A8")},    {"red", QColor("#FF3040")},
+        {"green", QColor("#00BA7C")},   {"yellow", QColor("#FEDA75")},     {"orange", QColor("#FA7E1E")},
+        {"blue", QColor("#0095F6")},    {"magenta", QColor("#D62976")},    {"cyan", QColor("#3797F0")},
     };
     return colors;
 }

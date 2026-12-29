@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 
-// Circular avatar with warm terracotta/amber story ring and crisp monogram fallback.
+// Circular avatar with authentic Instagram story gradient ring and dark inner gap.
 Item {
     id: root
     property string imageUrl: ""
@@ -9,6 +9,7 @@ Item {
     property real size: 42
     property bool showRing: false
     property bool unseen: true
+    property real ringWidth: size >= 60 ? 2.5 : 2.0
 
     width: size
     height: size
@@ -17,42 +18,48 @@ Item {
         let hash = 0
         for (let i = 0; i < name.length; ++i)
             hash = ((hash << 5) - hash) + name.charCodeAt(i)
-        const palette = ["#C86A4B", "#A65D4E", "#7C6354", "#8D6B4A", "#5F6F65", "#6B5B6E"]
+        const palette = ["#2E3440", "#3B4252", "#434C5E", "#4C566A", "#374151", "#3F3F46"]
         return palette[Math.abs(hash) % palette.length]
     }
 
+    // Authentic Instagram gradient ring (SVG for crisp diagonal sweep).
+    Image {
+        visible: root.showRing && root.unseen
+        anchors.fill: parent
+        sourceSize: Qt.size(Math.round(root.size * 2), Math.round(root.size * 2))
+        source: "data:image/svg+xml;utf8,"
+            + '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+            + '<defs><linearGradient id="r" x1="10%" y1="95%" x2="90%" y2="5%">'
+            + '<stop offset="0%" stop-color="%23FEDA75"/>'
+            + '<stop offset="25%" stop-color="%23FA7E1E"/>'
+            + '<stop offset="50%" stop-color="%23D62976"/>'
+            + '<stop offset="75%" stop-color="%23962FBF"/>'
+            + '<stop offset="100%" stop-color="%234F5BD5"/>'
+            + '</linearGradient></defs>'
+            + '<circle cx="50" cy="50" r="47" fill="none" stroke="url(%23r)" stroke-width="5.2"/>'
+            + '</svg>'
+        smooth: true
+    }
+
+    // Seen muted ring
     Rectangle {
-        visible: root.showRing
+        visible: root.showRing && !root.unseen
         anchors.fill: parent
         radius: width / 2
-        gradient: Gradient {
-            orientation: Gradient.Vertical
-            GradientStop {
-                position: 0.0
-                color: root.unseen ? "#F2A679" : "#443D38"
-            }
-            GradientStop {
-                position: 0.5
-                color: root.unseen ? "#D97757" : "#443D38"
-            }
-            GradientStop {
-                position: 1.0
-                color: root.unseen ? "#A45339" : "#38322D"
-            }
-        }
+        color: "transparent"
+        border.width: Math.max(1.5, root.ringWidth - 0.5)
+        border.color: "#363636"
     }
 
     Rectangle {
         id: circle
         anchors.centerIn: parent
-        width: root.showRing ? root.size - 5 : root.size
+        width: root.showRing ? Math.max(16, root.size - Math.max(8, root.ringWidth * 4)) : root.size
         height: width
         radius: width / 2
         color: root.fallbackTint
-        border.width: root.showRing ? 2 : 1
-        border.color: root.showRing
-            ? "#161311"
-            : Qt.rgba(0.96, 0.94, 0.90, 0.22)
+        border.width: root.showRing ? 0 : 1
+        border.color: "#262626"
         clip: true
 
         Label {
@@ -60,8 +67,8 @@ Item {
             text: root.name.length > 0 ? root.name.charAt(0).toUpperCase() : "?"
             font.family: "Adwaita Sans"
             font.pixelSize: Math.max(11, Math.round(circle.width * 0.42))
-            font.weight: Font.Bold
-            color: "#F8F3EC"
+            font.weight: Font.DemiBold
+            color: "#F5F5F5"
             visible: avatarImg.status !== Image.Ready
         }
 
