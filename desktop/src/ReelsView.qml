@@ -373,6 +373,8 @@ Item {
 
                     IgIcon {
                         Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 24
+                        Layout.preferredHeight: 24
                         name: reelPage.modelData.hasSaved ? "bookmark_filled" : "bookmark"
                         size: 24
                         tint: "#F5F5F5"

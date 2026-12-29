@@ -1108,8 +1108,11 @@ ApplicationWindow {
 
                                     ColumnLayout {
                                         Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
                                         spacing: 1
                                         Label {
+                                            Layout.fillWidth: true
+                                            horizontalAlignment: Text.AlignLeft
                                             text: backend.activeThreadTitle !== "" ? backend.activeThreadTitle : qsTr("Select a chat")
                                             font.family: "Adwaita Sans"
                                             font.pixelSize: 16
@@ -1118,6 +1121,8 @@ ApplicationWindow {
                                             elide: Text.ElideRight
                                         }
                                         Label {
+                                            Layout.fillWidth: true
+                                            horizontalAlignment: Text.AlignLeft
                                             visible: backend.activeThreadId !== ""
                                             text: backend.realtimeStatus === "connected" ? qsTr("Active via MQTT") : qsTr("Synced via API")
                                             font.family: "Adwaita Sans"
@@ -2212,6 +2217,8 @@ ApplicationWindow {
                             spacing: 16
 
                             IgIcon {
+                                Layout.preferredWidth: 24
+                                Layout.preferredHeight: 24
                                 name: "more"
                                 size: 24
                                 tint: "#F5F5F5"

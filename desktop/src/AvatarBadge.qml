@@ -1,7 +1,8 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 
-// Circular avatar with authentic Instagram story gradient ring and dark inner gap.
+// Circular avatar with authentic Instagram story gradient ring and true circular image mask.
 Item {
     id: root
     property string imageUrl: ""
@@ -13,6 +14,8 @@ Item {
 
     width: size
     height: size
+    implicitWidth: size
+    implicitHeight: size
 
     readonly property color fallbackTint: {
         let hash = 0
@@ -41,6 +44,7 @@ Item {
         border.color: "#363636"
     }
 
+    // Monogram circle fallback (visible when image is loading or unavailable)
     Rectangle {
         id: circle
         anchors.centerIn: parent
@@ -50,7 +54,6 @@ Item {
         color: root.fallbackTint
         border.width: root.showRing ? 0 : 1
         border.color: "#262626"
-        clip: true
 
         Label {
             anchors.centerIn: parent
@@ -61,15 +64,46 @@ Item {
             color: "#F5F5F5"
             visible: avatarImg.status !== Image.Ready
         }
+    }
 
-        Image {
-            id: avatarImg
+    // Source image (hidden, fed into circular MultiEffect mask)
+    Image {
+        id: avatarImg
+        width: circle.width
+        height: circle.height
+        anchors.centerIn: parent
+        source: root.imageUrl
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        cache: true
+        visible: false
+    }
+
+    // Circular mask item (must have layer.enabled: true for MultiEffect)
+    Item {
+        id: maskItem
+        width: circle.width
+        height: circle.height
+        anchors.centerIn: parent
+        layer.enabled: true
+        visible: false
+        Rectangle {
             anchors.fill: parent
-            source: root.imageUrl
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: true
-            visible: status === Image.Ready
+            radius: width / 2
+            color: "#FFFFFF"
         }
+    }
+
+    // Crisp circular-masked avatar photo
+    MultiEffect {
+        anchors.centerIn: parent
+        width: circle.width
+        height: circle.height
+        source: avatarImg
+        maskEnabled: true
+        maskSource: maskItem
+        maskThresholdMin: 0.5
+        maskSpreadAtMin: 0.25
+        visible: avatarImg.status === Image.Ready
     }
 }

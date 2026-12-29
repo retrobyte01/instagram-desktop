@@ -9,6 +9,8 @@ Image {
 
     width: size
     height: size
+    implicitWidth: size
+    implicitHeight: size
     sourceSize: Qt.size(Math.round(size * 2), Math.round(size * 2))
     fillMode: Image.PreserveAspectFit
     smooth: true
